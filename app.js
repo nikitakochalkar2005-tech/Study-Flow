@@ -1219,3 +1219,401 @@ if (settingsBtn && settingsMenu) {
     importBtn.addEventListener('click', () => closeSettingsMenu(false));
   }
 }
+
+// 10. Focus / Pomodoro Timer (Date.now delta, Web Audio chime, daily sessions)
+const TIMER_STORAGE_KEY = 'studyflow_timer_sessions_v1';
+const BASE_DOC_TITLE = document.title;
+const TIMER_PRESETS = {
+  focus: { label: 'Focus', minutes: 25 },
+  short: { label: 'Short Break', minutes: 5 },
+  long: { label: 'Long Break', minutes: 15 }
+};
+
+const timerBtn = document.getElementById('timer-btn');
+const timerBtnLabel = document.getElementById('timer-btn-label');
+const timerPanel = document.getElementById('timer-panel');
+const timerWrap = timerBtn ? timerBtn.closest('.org-timer-wrap') : null;
+const timerStatusEl = document.getElementById('timer-status');
+const timerDisplayEl = document.getElementById('timer-display');
+const timerFillEl = document.getElementById('timer-fill');
+const timerTaskSelect = document.getElementById('timer-task-select');
+const timerCustomInput = document.getElementById('timer-custom-minutes');
+const timerCustomSetBtn = document.getElementById('timer-custom-set');
+const timerStartBtn = document.getElementById('timer-start-btn');
+const timerResetBtn = document.getElementById('timer-reset-btn');
+const timerSessionsEl = document.getElementById('timer-sessions-count');
+const timerModeBtns = Array.from(document.querySelectorAll('.org-timer-mode-btn'));
+
+let timerMode = 'focus';
+let timerModeLabel = 'Focus';
+let timerTotalMs = 25 * 60 * 1000;
+let timerRemainingMs = timerTotalMs;
+let timerState = 'idle'; // idle | running | paused | done
+let timerEndAt = 0;
+let timerIntervalId = null;
+let timerAudioCtx = null;
+
+function getTimerTodayKey() {
+  return typeof getOffsetDateIso === 'function'
+    ? getOffsetDateIso(0)
+    : new Date().toISOString().slice(0, 10);
+}
+
+function loadTodaySessions() {
+  try {
+    const raw = localStorage.getItem(TIMER_STORAGE_KEY);
+    if (!raw) return 0;
+    const data = JSON.parse(raw);
+    if (data && data.date === getTimerTodayKey() && Number.isFinite(data.count) && data.count >= 0) {
+      return Math.floor(data.count);
+    }
+  } catch (err) {
+    // Ignore storage read errors
+  }
+  return 0;
+}
+
+function saveTodaySessions(count) {
+  try {
+    localStorage.setItem(
+      TIMER_STORAGE_KEY,
+      JSON.stringify({ date: getTimerTodayKey(), count: count })
+    );
+  } catch (err) {
+    // Ignore storage write errors
+  }
+}
+
+function renderTimerSessions() {
+  if (!timerSessionsEl) return;
+  const count = loadTodaySessions();
+  timerSessionsEl.textContent = `${count} ${count === 1 ? 'session' : 'sessions'}`;
+}
+
+function formatTimerDuration(totalMins) {
+  const mins = Math.max(0, Math.round(totalMins));
+  if (mins < 60) return `${mins} min`;
+  const hrs = Math.floor(mins / 60);
+  const remMins = mins % 60;
+  return remMins > 0 ? `${hrs}h ${String(remMins).padStart(2, '0')}m` : `${hrs}h`;
+}
+
+function formatTimerMs(ms, includeSeconds = true) {
+  const totalSec = Math.max(0, Math.ceil(ms / 1000));
+  const hrs = Math.floor(totalSec / 3600);
+  const mins = Math.floor((totalSec % 3600) / 60);
+  const secs = totalSec % 60;
+  if (hrs > 0) {
+    if (!includeSeconds) {
+      return mins > 0 ? `${hrs}h ${String(mins).padStart(2, '0')}m` : `${hrs}h`;
+    }
+    return `${hrs}h ${String(mins).padStart(2, '0')}m ${String(secs).padStart(2, '0')}s`;
+  }
+  return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+}
+
+function syncTimerTaskOptions() {
+  if (!timerTaskSelect || typeof tasks === 'undefined' || !Array.isArray(tasks)) return;
+  const prevValue = timerTaskSelect.value;
+  timerTaskSelect.innerHTML = '';
+
+  const defaultOpt = document.createElement('option');
+  defaultOpt.value = '';
+  defaultOpt.textContent = 'General study session';
+  timerTaskSelect.appendChild(defaultOpt);
+
+  tasks
+    .filter((t) => t && !t.completed && !t.done && typeof t.title === 'string')
+    .forEach((t) => {
+      const opt = document.createElement('option');
+      opt.value = String(t.id);
+      const subj = typeof t.subject === 'string' && t.subject.trim() ? `${t.subject.trim()} - ` : '';
+      opt.textContent = `${subj}${t.title.trim()}`;
+      timerTaskSelect.appendChild(opt);
+    });
+
+  const stillExists = Array.from(timerTaskSelect.options).some((opt) => opt.value === prevValue);
+  timerTaskSelect.value = stillExists ? prevValue : '';
+}
+
+function unlockTimerAudio() {
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    if (!timerAudioCtx) timerAudioCtx = new AudioCtx();
+    if (timerAudioCtx.state === 'suspended') timerAudioCtx.resume().catch(() => {});
+  } catch (err) {
+    // Ignore audio init errors
+  }
+}
+
+function playTimerChime() {
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    if (!timerAudioCtx) timerAudioCtx = new AudioCtx();
+    if (timerAudioCtx.state === 'suspended') timerAudioCtx.resume().catch(() => {});
+
+    const now = timerAudioCtx.currentTime;
+    const notes = [523.25, 659.25, 783.99];
+    notes.forEach((freq, idx) => {
+      const osc = timerAudioCtx.createOscillator();
+      const gain = timerAudioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now + idx * 0.14);
+      gain.gain.setValueAtTime(0.0001, now + idx * 0.14);
+      gain.gain.exponentialRampToValueAtTime(0.14, now + idx * 0.14 + 0.03);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.14 + 0.45);
+      osc.connect(gain);
+      gain.connect(timerAudioCtx.destination);
+      osc.start(now + idx * 0.14);
+      osc.stop(now + idx * 0.14 + 0.5);
+    });
+  } catch (err) {
+    // Ignore audio playback errors
+  }
+}
+
+function updateTimerUI() {
+  const isLong = Math.ceil(timerRemainingMs / 1000) >= 3600;
+  const formatted = formatTimerMs(timerRemainingMs, timerState !== 'idle');
+  if (timerDisplayEl) {
+    timerDisplayEl.textContent = formatted;
+    timerDisplayEl.classList.toggle('is-long', isLong && timerState !== 'idle');
+  }
+
+  const progress = timerTotalMs > 0
+    ? Math.min(100, Math.max(0, ((timerTotalMs - timerRemainingMs) / timerTotalMs) * 100))
+    : 0;
+  if (timerFillEl) timerFillEl.style.width = `${progress.toFixed(2)}%`;
+
+  if (timerStatusEl) {
+    const statusMap = {
+      idle: 'Ready',
+      running: `${timerModeLabel} running`,
+      paused: 'Paused',
+      done: 'Completed!'
+    };
+    timerStatusEl.textContent = statusMap[timerState] || 'Ready';
+  }
+
+  if (timerStartBtn) {
+    if (timerState === 'running') {
+      timerStartBtn.textContent = 'Pause';
+    } else if (timerState === 'paused') {
+      timerStartBtn.textContent = 'Resume';
+    } else {
+      timerStartBtn.textContent = 'Start';
+    }
+  }
+
+  if (timerBtn && timerBtnLabel) {
+    const active = timerState === 'running' || timerState === 'paused';
+    timerBtn.classList.toggle('is-running', timerState === 'running');
+    timerBtn.classList.toggle('is-paused', timerState === 'paused');
+    timerBtnLabel.hidden = !active;
+    if (active) timerBtnLabel.textContent = formatted;
+  }
+
+  if (timerState === 'running') {
+    document.title = `${formatted} - ${timerModeLabel} | StudyFlow`;
+  } else if (timerState === 'paused') {
+    document.title = `Paused ${formatted} | StudyFlow`;
+  } else {
+    document.title = BASE_DOC_TITLE;
+  }
+}
+
+function clearTimerLoop() {
+  if (timerIntervalId !== null) {
+    clearInterval(timerIntervalId);
+    timerIntervalId = null;
+  }
+}
+
+function handleTimerComplete() {
+  clearTimerLoop();
+  timerRemainingMs = 0;
+  timerState = 'done';
+  updateTimerUI();
+  playTimerChime();
+
+  const selectedOpt = timerTaskSelect && timerTaskSelect.value
+    ? timerTaskSelect.options[timerTaskSelect.selectedIndex]
+    : null;
+  const taskSuffix = selectedOpt && selectedOpt.value ? ` (${selectedOpt.textContent})` : '';
+
+  if (timerMode === 'focus' || timerMode === 'custom') {
+    const nextCount = loadTodaySessions() + 1;
+    saveTodaySessions(nextCount);
+    renderTimerSessions();
+    if (typeof showToast === 'function') {
+      showToast(`Focus session complete${taskSuffix}! Take a short break.`, {
+        type: 'success',
+        duration: 5000
+      });
+    }
+  } else {
+    if (typeof showToast === 'function') {
+      showToast(`${timerModeLabel} finished! Ready to study?`, {
+        type: 'info',
+        duration: 4500
+      });
+    }
+  }
+}
+
+function startTimer() {
+  unlockTimerAudio();
+  if (timerState === 'done' || timerRemainingMs <= 0) {
+    timerRemainingMs = timerTotalMs;
+  }
+  timerState = 'running';
+  timerEndAt = Date.now() + timerRemainingMs;
+  clearTimerLoop();
+  timerIntervalId = setInterval(() => {
+    timerRemainingMs = Math.max(0, timerEndAt - Date.now());
+    if (timerRemainingMs <= 0) {
+      handleTimerComplete();
+      return;
+    }
+    updateTimerUI();
+  }, 250);
+  updateTimerUI();
+}
+
+function pauseTimer() {
+  if (timerState !== 'running') return;
+  timerRemainingMs = Math.max(0, timerEndAt - Date.now());
+  clearTimerLoop();
+  timerState = 'paused';
+  updateTimerUI();
+}
+
+function resetTimer() {
+  clearTimerLoop();
+  timerRemainingMs = timerTotalMs;
+  timerState = 'idle';
+  updateTimerUI();
+}
+
+function setTimerMode(mode, minutes, label) {
+  clearTimerLoop();
+  timerMode = mode;
+  timerModeLabel = label;
+  timerTotalMs = minutes * 60 * 1000;
+  timerRemainingMs = timerTotalMs;
+  timerState = 'idle';
+  timerModeBtns.forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.mode === mode);
+  });
+  updateTimerUI();
+}
+
+function closeTimerPanel(returnFocus = false) {
+  if (!timerBtn || !timerPanel || timerPanel.hidden) return;
+  timerPanel.hidden = true;
+  timerBtn.setAttribute('aria-expanded', 'false');
+  if (returnFocus) timerBtn.focus();
+}
+
+function openTimerPanel(focusFirst = false) {
+  if (!timerBtn || !timerPanel) return;
+  if (typeof closeSettingsMenu === 'function') closeSettingsMenu(false);
+  syncTimerTaskOptions();
+  renderTimerSessions();
+  timerPanel.hidden = false;
+  timerBtn.setAttribute('aria-expanded', 'true');
+  if (focusFirst && timerStartBtn) timerStartBtn.focus();
+}
+
+if (timerBtn && timerPanel) {
+  timerBtn.addEventListener('click', (e) => {
+    if (timerPanel.hidden) {
+      openTimerPanel(e.detail === 0);
+    } else {
+      closeTimerPanel(false);
+    }
+  });
+
+  if (typeof settingsBtn !== 'undefined' && settingsBtn) {
+    settingsBtn.addEventListener('click', () => closeTimerPanel(false));
+  }
+
+  document.addEventListener('click', (e) => {
+    if (!timerPanel.hidden && timerWrap && !timerWrap.contains(e.target)) {
+      closeTimerPanel(false);
+    }
+  });
+
+  document.addEventListener('keydown', (e) => {
+    const modalOpen = typeof confirmModal !== 'undefined' && confirmModal && !confirmModal.hidden;
+    if (e.key === 'Escape' && !timerPanel.hidden && !modalOpen) {
+      e.preventDefault();
+      closeTimerPanel(true);
+    }
+  });
+
+  timerModeBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const mode = btn.dataset.mode || 'focus';
+      const preset = TIMER_PRESETS[mode] || TIMER_PRESETS.focus;
+      const mins = Number(btn.dataset.minutes) || preset.minutes;
+      setTimerMode(mode, mins, preset.label);
+    });
+  });
+
+  if (timerCustomSetBtn && timerCustomInput) {
+    const applyCustomMinutes = () => {
+      const value = Math.round(Number(timerCustomInput.value));
+      if (!Number.isFinite(value) || value < 1 || value > 180) {
+        if (typeof showToast === 'function') {
+          showToast('Enter custom minutes between 1 and 180.', { type: 'error', duration: 2500 });
+        }
+        timerCustomInput.focus();
+        return;
+      }
+      timerCustomInput.value = String(value);
+      setTimerMode('custom', value, 'Custom Focus');
+      if (typeof showToast === 'function') {
+        showToast(`Timer set to ${formatTimerDuration(value)}.`, { type: 'info', duration: 2000 });
+      }
+    };
+    timerCustomSetBtn.addEventListener('click', applyCustomMinutes);
+    timerCustomInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        applyCustomMinutes();
+      }
+    });
+  }
+
+  if (timerStartBtn) {
+    timerStartBtn.addEventListener('click', () => {
+      if (timerState === 'running') {
+        pauseTimer();
+      } else {
+        startTimer();
+      }
+    });
+  }
+
+  if (timerResetBtn) {
+    timerResetBtn.addEventListener('click', resetTimer);
+  }
+
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && timerState === 'running') {
+      timerRemainingMs = Math.max(0, timerEndAt - Date.now());
+      if (timerRemainingMs <= 0) {
+        handleTimerComplete();
+      } else {
+        updateTimerUI();
+      }
+    }
+  });
+
+  syncTimerTaskOptions();
+  renderTimerSessions();
+  updateTimerUI();
+}

@@ -37,6 +37,7 @@
 
   <!-- Level 3: Organisms -->
   <link rel="stylesheet" href="styles/organisms/Header.css" />
+  <link rel="stylesheet" href="styles/organisms/FocusTimer.css" />
   <link rel="stylesheet" href="styles/organisms/TaskBoard.css" />
   <link rel="stylesheet" href="styles/organisms/SubjectDashboard.css" />
   <link rel="stylesheet" href="styles/organisms/ConfirmModal.css" />
@@ -94,7 +95,77 @@
             <line x1="18.36" y1="5.64" x2="19.78" y2="4.22" />
           </svg>
         </button>
-        <div class="org-settings-wrap">
+                <div class="org-timer-wrap">
+          <button
+            type="button"
+            id="timer-btn"
+            class="org-timer-btn"
+            aria-label="Focus timer"
+            aria-haspopup="dialog"
+            aria-expanded="false"
+            aria-controls="timer-panel"
+            title="Focus Timer"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="10" y1="2" x2="14" y2="2" />
+              <line x1="12" y1="14" x2="15" y2="11" />
+              <circle cx="12" cy="14" r="8" />
+            </svg>
+            <span id="timer-btn-label" class="org-timer-btn-label" hidden>25:00</span>
+          </button>
+
+          <div id="timer-panel" class="org-timer-panel" role="dialog" aria-label="Focus timer" hidden>
+            <div class="org-timer-head">
+              <span class="org-timer-heading">Focus Timer</span>
+              <span id="timer-status" class="org-timer-status">Ready</span>
+            </div>
+
+            <div class="org-timer-modes" role="group" aria-label="Timer presets">
+              <button type="button" class="org-timer-mode-btn active" data-mode="focus" data-minutes="25">Focus 25m</button>
+              <button type="button" class="org-timer-mode-btn" data-mode="short" data-minutes="5">Short 5m</button>
+              <button type="button" class="org-timer-mode-btn" data-mode="long" data-minutes="15">Long 15m</button>
+            </div>
+
+            <div class="org-timer-display-wrap">
+              <div id="timer-display" class="org-timer-display">25:00</div>
+              <div class="org-timer-track" aria-hidden="true">
+                <div id="timer-fill" class="org-timer-fill"></div>
+              </div>
+            </div>
+
+            <div class="org-timer-field">
+              <label for="timer-task-select" class="org-timer-field-label">Focus on task (optional)</label>
+              <select id="timer-task-select" class="atom-input org-timer-select">
+                <option value="">General study session</option>
+              </select>
+            </div>
+
+            <div class="org-timer-custom">
+              <input
+                type="number"
+                id="timer-custom-minutes"
+                class="atom-input org-timer-custom-input"
+                min="1"
+                max="180"
+                step="1"
+                placeholder="Custom mins (1-180)"
+                aria-label="Custom timer minutes"
+              />
+              <button type="button" id="timer-custom-set" class="atom-btn atom-btn-outline org-timer-custom-btn">Set</button>
+            </div>
+
+            <div class="org-timer-actions">
+              <button type="button" id="timer-start-btn" class="atom-btn org-timer-action-btn">Start</button>
+              <button type="button" id="timer-reset-btn" class="atom-btn atom-btn-outline org-timer-action-btn">Reset</button>
+            </div>
+
+            <div class="org-timer-foot">
+              <span>Completed today</span>
+              <span id="timer-sessions-count" class="org-timer-sessions">0 sessions</span>
+            </div>
+          </div>
+        </div>
+<div class="org-settings-wrap">
           <button
             type="button"
             id="settings-btn"
