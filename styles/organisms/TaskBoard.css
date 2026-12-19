@@ -1,155 +1,234 @@
-/* === ORGANISM 2: TaskBoard(Part 1) == */
+/* === ORGANISM 2: TaskBoard + Search, Subject Filter & Sort === */
 .org-task-board {
-    /* poore task section ka bahari white box container */
     background: var(--card-bg);
-    /* card ka background  pure white rakhta hai (base.css se ) */
     border: 1px solid var(--border);
-    /* charoh taraf 1px halka grey border lagata hai */
     border-radius: 12px;
-    /* box ke charon konon ko 12px gol (rounded) banata hai */
     padding: 20px;
-    /* box ke andar charon taraf 20px ki barabar jagah deta hai */
     margin-bottom: 20px;
-    /* is section aur neeche  wale  section ke beech 20px ka gap rakhta hai */
-
 }
 
-/* .org-task-board ke andar ke elements ko flexbox me arrange karta hai */
 .org-board-header {
-    /* upar wali row: " my tasks " title aur right side task count */
     display: flex;
-    /*title aur count ko ek hi horizontal line mein side-by-side rakhta hai */
     justify-content: space-between;
-    /* title ko left kinare  par aur count ko right kinare par bhejta hai */
     align-items: center;
-    /* dono ko upar-neeche  (vertically) ek seedhi beech wali line mein lata hai */
     gap: 12px;
-    /* dono ke beech kam se kam 12px ki doori banaye rakhta hai */
     flex-wrap: wrap;
-    /* screen chhoti hone par count ko neeche aane wali line mein bhejta hai */
     margin-bottom: 16px;
-    /* heading row aur neeche  aane wale filter/form ke beech 16px ka gap deta hai */
-
 }
 
-/* .org-board-header class yahan band hoti hai */
 .org-board-title {
-    /* "My Tasks" section heading ka style */
     margin: 0;
-    /*  browser ka extra  default upar-neeche margin hatata hai */
     font-size: 18px;
-    /* header title (20px) se thoda chhota aur saaf heading  size rakhta hai */
     font-weight: 700;
-    /* text ko bold banata hai taaki section ka naam turant  highlight ho */
     color: var(--text-main);
-    /* dark slate text color lagata hai (base.css se ) */
-
 }
 
-/* .org-board-title class yahan band hoti hai */
 .org-board-count {
-    /* Right side par dikhne wala chhota task count text */
     font-size: 13px;
-    /* Chhota aur padhne layak text size (13px) rakhta hai */
     font-weight: 500;
-    /* Text ko halka medium bold banata hai */
     color: var(--text-muted);
-    /* Halka grey color deta hai taaki main heading se zyada dhyan na khinche */
 }
 
-/* .org-board-count class yahan band hui */
+/* Search + Filter + Sort Controls */
+.org-controls-bar {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 16px;
+}
 
-/* === ORGANISM 2: TaskBoard(Part 2: Filter Button) == */
+.org-search-wrap {
+    position: relative;
+    width: 100%;
+}
+
+.org-search-icon {
+    position: absolute;
+    left: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 16px;
+    height: 16px;
+    color: var(--text-muted);
+    pointer-events: none;
+}
+
+.org-search-input {
+    width: 100%;
+    padding-left: 36px;
+    padding-right: 40px;
+}
+
+.org-search-kbd {
+    position: absolute;
+    right: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-muted);
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    padding: 1px 6px;
+    line-height: 1.4;
+    pointer-events: none;
+}
+
+.org-search-kbd[hidden] {
+    display: none;
+}
+
+.org-search-clear {
+    position: absolute;
+    right: 8px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 24px;
+    height: 24px;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 18px;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+
+.org-search-clear[hidden] {
+    display: none;
+}
+
+.org-search-clear:hover {
+    background: var(--bg);
+    color: var(--text-main);
+}
+
+.org-search-clear:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+}
+
+.org-filter-toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
 .org-filter-group {
     display: flex;
-    /* teeno button ko ek hi line mein side-by-side lagata hai */
     align-items: center;
-    /* teeno ko upar-neeche ek seedhi line mein rakhta hai */
     gap: 8px;
-    /* har button ke beech 8px ka gap deta hai */
     flex-wrap: wrap;
-    /* chhoti screen par button neeche wali line mein aa jayega */
     margin-bottom: 16px;
-    /* button aur neeche wale text ke beech 16px gap */
 }
 
-/* .org-filter-group class yahan band hoti hai */
+.org-filter-toolbar .org-filter-group {
+    margin-bottom: 0;
+}
+
+.org-filter-selects {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.org-compact-select {
+    width: auto;
+    min-width: 140px;
+    padding: 6px 10px;
+    font-size: 13px;
+    background: var(--card-bg);
+    cursor: pointer;
+}
+
 .org-filter-btn {
     padding: 6px 14px;
-    /* andar upar--neeche  6px aur left-right 14px jagah*/
     font-size: 13px;
-    /* chhota aur saaf text size */
     font-weight: 500;
     color: var(--text-muted);
-    /* inactive text ka grey color (base.css se ) */
     background: #f8fafc;
-    /* white card par hlka grey-white tint */
     border: 1px solid var(--border);
-    /* charon taraf 1px halki grey border */
     border-radius: 99px;
-    /* button ke kinaron ko poora gol (pill shape) banata hai */
     cursor: pointer;
-    /* mouse pointer ko button par aane par haath ka shape deta hai */
     transition: all 0.2s ease;
-    /* color change ko smooth banata hai */
 }
 
-/* .org-filter-btn class yahan band hoti hai */
 .org-filter-btn:hover {
     border-color: var(--primary);
-    /* mouse upar aate hi border blue ho jata hai */
     color: var(--primary);
-    /* mouse upar aate hi text bhi blue ho jata hai */
 }
 
-/* .org-filter-btn:hover class yahan band hoti hai */
 .org-filter-btn.active {
     background: var(--primary);
-    /* selected button ka background solid bule */
     color: #ffffff;
-    /* selected button ka text white ho jata hai */
     border-color: var(--primary);
-    /* border ko bhi solid blue karta hai */
 }
 
-/* .org-filter-btn.active class yahan band hoti hai */
+.org-filter-btn:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+}
 
-/* === ORGANISM 2: TaskBoard(Part 3: Task List & empty state) == */
+/* Task List & Empty State */
 .org-task-list {
     display: flex;
-    /* cards ko flexbox container ke andar rakhta hai */
     flex-direction: column;
-    /* cards ko sise-by-side ki jagah upar-neeche line mein lagata hai */
     gap: 10px;
-    /* har do task cards ke beech 10px ka barabar gap deta hai */
     margin-top: 14px;
-    /* upar wale form/filter se 14px ki doori banata hai */
 }
 
-/* .org-task-list class yahan band hoti hai */
-.org-empty-state {
-    text-align: center;
-    /* Message text ko box ke beech (center) mein lata hai */
-    padding: 24px 16px;
-    /* Andar upar-neeche 24px aur left-right 16px khali space deta hai */
-    margin-top: 14px;
-    /* upar wale filter row se 14px  ka  gap rakhta hai */
-    background: #f8fafc;
-    /* white card par halka cool-grey background tint deta hai */
-    border: 1px dashed var(--border);
-    /* dashed ( tooti hui ) grey border  empty zone saaf samajh aaye */
-    border-radius: 10px;
-    /*  box ke charon konon ko 10px gol (rounded) banata hai */
-    color: var(--text-muted);
-    /* halka grey text color lagata hai (base.css se ) */
-    font-size: 13px;
-    /* chhota aur readable meassage text size */
-}
-
-/* .org-empty-state class yahan band hoti hai */
-
-/* TaskBoard List ke andar cards ke beech double gap (20px) ko rokhta  hai */
 .org-task-list .mol-task-item {
     margin-bottom: 0;
-    /* list ke gap: 10px se hi barabar doori rakhega */
+}
+
+.org-empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    text-align: center;
+    padding: 24px 16px;
+    margin-top: 14px;
+    background: #f8fafc;
+    border: 1px dashed var(--border);
+    border-radius: 10px;
+    color: var(--text-muted);
+    font-size: 13px;
+}
+
+.org-empty-state[hidden] {
+    display: none;
+}
+
+.org-clear-btn {
+    padding: 6px 14px;
+    font-size: 12px;
+}
+
+.org-clear-btn[hidden] {
+    display: none;
+}
+
+.atom-btn.org-clear-btn:hover {
+    background: var(--bg);
+    color: var(--primary-hover);
+}
+
+@media (max-width: 600px) {
+    .org-filter-selects {
+        width: 100%;
+    }
+
+    .org-compact-select {
+        flex: 1;
+        min-width: 120px;
+    }
 }

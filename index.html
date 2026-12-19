@@ -156,20 +156,76 @@
               <option value="Medium" selected>Medium</option>
               <option value="Low">Low</option>
             </select>
+          </div>
+          <div class="mol-form-row mol-form-row-bottom">
+            <div class="mol-form-due-wrap">
+              <label for="task-due-input" class="mol-form-due-label">Due (optional)</label>
+              <input type="date" id="task-due-input" class="atom-input mol-form-date" />
+            </div>
             <button type="submit" id="task-submit-btn" class="atom-btn mol-form-submit">+ Add Task</button>
           </div>
         </form>
 
-        <div class="org-filter-group">
-          <button type="button" class="org-filter-btn active" data-filter="all">All</button>
-          <button type="button" class="org-filter-btn" data-filter="pending">Pending</button>
-          <button type="button" class="org-filter-btn" data-filter="done">Done</button>
+        <!-- Search + Filters + Sort Bar -->
+        <div class="org-controls-bar">
+          <div class="org-search-wrap">
+            <svg class="org-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="8" />
+              <line x1="21" y1="21" x2="16.65" y2="16.65" />
+            </svg>
+            <input
+              type="text"
+              id="task-search-input"
+              class="atom-input org-search-input"
+              placeholder="Search tasks, subjects, or priority..."
+              aria-label="Search tasks, subjects, or priority"
+            />
+            <span id="task-search-kbd" class="org-search-kbd" aria-hidden="true">/</span>
+            <button
+              type="button"
+              id="task-search-clear"
+              class="org-search-clear"
+              aria-label="Clear search"
+              hidden
+            >&times;</button>
+          </div>
+
+          <div class="org-filter-toolbar">
+            <div class="org-filter-group">
+              <button type="button" class="org-filter-btn active" data-filter="all">All</button>
+              <button type="button" class="org-filter-btn" data-filter="pending">Pending</button>
+              <button type="button" class="org-filter-btn" data-filter="done">Done</button>
+            </div>
+
+            <div class="org-filter-selects">
+              <select
+                id="filter-subject-select"
+                class="atom-input org-compact-select"
+                aria-label="Filter by subject"
+              >
+                <option value="">All Subjects</option>
+              </select>
+              <select
+                id="sort-select"
+                class="atom-input org-compact-select"
+                aria-label="Sort tasks"
+              >
+                <option value="newest">Sort: Newest</option>
+                <option value="priority">Sort: Priority</option>
+                <option value="due">Sort: Due Date</option>
+                <option value="title">Sort: A to Z</option>
+              </select>
+            </div>
+          </div>
         </div>
 
         <div id="task-list" class="org-task-list"></div>
 
         <div id="empty-state" class="org-empty-state" hidden>
-          Is filter mein abhi koi task nahi hai.
+          <span id="empty-state-text">Is filter mein abhi koi task nahi hai.</span>
+          <button type="button" id="clear-filters-btn" class="atom-btn atom-btn-outline org-clear-btn" hidden>
+            Clear Filters
+          </button>
         </div>
       </section>
 

@@ -48,13 +48,25 @@ body {
   transition: background 0.2s ease, color 0.2s ease;
 }
 
+/* Fix specificity so Delete buttons turn dark red on hover instead of blue */
+.atom-btn.atom-btn-danger:hover {
+  background: #dc2626;
+}
+
 /* Dark overrides for hardcoded light surfaces & contrast */
 :root[data-theme="dark"] .org-stat-pill,
 :root[data-theme="dark"] .org-overall-progress,
 :root[data-theme="dark"] .org-subject-empty,
 :root[data-theme="dark"] .org-filter-btn:not(.active),
-:root[data-theme="dark"] .org-empty-state {
+:root[data-theme="dark"] .org-empty-state,
+:root[data-theme="dark"] .mol-task-item--editing,
+:root[data-theme="dark"] .org-search-kbd {
   background: var(--surface-subtle);
+}
+
+:root[data-theme="dark"] .org-search-clear:hover {
+  background: var(--border);
+  color: var(--text-main);
 }
 
 :root[data-theme="dark"] .org-filter-btn:not(.active):hover {
@@ -75,8 +87,39 @@ body {
 :root[data-theme="dark"] .org-stat-value,
 :root[data-theme="dark"] .org-overall-percent,
 :root[data-theme="dark"] .mol-subject-percent,
-:root[data-theme="dark"] .mol-toast-undo {
+:root[data-theme="dark"] .mol-toast-undo,
+:root[data-theme="dark"] .mol-task-edit-btn {
   color: #a5b4fc;
+}
+
+:root[data-theme="dark"] .mol-task-edit-btn:hover {
+  background: rgba(99, 102, 241, 0.16);
+  border-color: #818cf8;
+}
+
+:root[data-theme="dark"] .mol-due-overdue {
+  background: rgba(239, 68, 68, 0.2);
+  color: #fca5a5;
+  border-color: rgba(239, 68, 68, 0.35);
+}
+
+:root[data-theme="dark"] .mol-due-today {
+  background: rgba(245, 158, 11, 0.2);
+  color: #fcd34d;
+  border-color: rgba(245, 158, 11, 0.35);
+}
+
+:root[data-theme="dark"] .mol-due-soon {
+  background: rgba(99, 102, 241, 0.22);
+  color: #c7d2fe;
+  border-color: rgba(99, 102, 241, 0.4);
+}
+
+:root[data-theme="dark"] .mol-due-upcoming,
+:root[data-theme="dark"] .mol-due-done {
+  background: var(--surface-subtle);
+  color: var(--text-muted);
+  border-color: var(--border);
 }
 
 :root[data-theme="dark"] .atom-btn-outline {
@@ -84,7 +127,9 @@ body {
   border-color: #818cf8;
 }
 
-:root[data-theme="dark"] .atom-btn.org-modal-cancel:hover {
+:root[data-theme="dark"] .atom-btn.org-modal-cancel:hover,
+:root[data-theme="dark"] .atom-btn.mol-edit-cancel-btn:hover,
+:root[data-theme="dark"] .atom-btn.org-clear-btn:hover {
   background: var(--surface-subtle);
   color: #c7d2fe;
 }

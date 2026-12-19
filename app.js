@@ -1,6 +1,12 @@
-// 1. Storage keys aur default sample data
+// 1. Storage keys, schema version & default sample data
 const SUBJECTS_KEY = 'studyflow_subjects_v1';
 const TASKS_KEY = 'studyflow_tasks_v1';
+const SCHEMA_VERSION_KEY = 'studyflow_schema_version';
+const CURRENT_SCHEMA_VERSION = 2;
+const THEME_KEY = 'studyflow_theme_v1';
+const SORT_KEY = 'studyflow_sort_v1';
+const VALID_SORTS = ['newest', 'priority', 'due', 'title'];
+const PRIORITY_RANK = { High: 0, Medium: 1, Low: 2 };
 
 const defaultSubjects = [
   { id: 1, name: 'Data Structures' },
@@ -10,13 +16,32 @@ const defaultSubjects = [
 ];
 
 const defaultTasks = [
-  { id: 101, title: 'Unit 3 Trees Notes', subject: 'Data Structures', priority: 'High', done: true },
-  { id: 102, title: 'Linked List Practice', subject: 'Data Structures', priority: 'Medium', done: false },
-  { id: 103, title: 'Graph Theory Revision', subject: 'Discrete Mathematics', priority: 'Medium', done: true },
-  { id: 104, title: 'OSI Model Layers', subject: 'Computer Networks', priority: 'High', done: true },
-  { id: 105, title: 'TCP vs UDP Summary', subject: 'Computer Networks', priority: 'Low', done: false },
-  { id: 106, title: 'IT Act Case Study', subject: 'Cyber Law', priority: 'Medium', done: false }
+  { id: 101, title: 'Unit 3 Trees Notes', subject: 'Data Structures', priority: 'High', done: true, dueDate: '' },
+  { id: 102, title: 'Linked List Practice', subject: 'Data Structures', priority: 'Medium', done: false, dueDate: '' },
+  { id: 103, title: 'Graph Theory Revision', subject: 'Discrete Mathematics', priority: 'Medium', done: true, dueDate: '' },
+  { id: 104, title: 'OSI Model Layers', subject: 'Computer Networks', priority: 'High', done: true, dueDate: '' },
+  { id: 105, title: 'TCP vs UDP Summary', subject: 'Computer Networks', priority: 'Low', done: false, dueDate: '' },
+  { id: 106, title: 'IT Act Case Study', subject: 'Cyber Law', priority: 'Medium', done: false, dueDate: '' }
 ];
+
+function isValidIsoDate(value) {
+  return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value);
+}
+
+function normalizeTask(raw) {
+  const nowIso = new Date().toISOString();
+  const validPriorities = ['High', 'Medium', 'Low'];
+  return {
+    id: raw && raw.id != null ? raw.id : Date.now() + Math.floor(Math.random() * 1000),
+    title: raw && typeof raw.title === 'string' ? raw.title.trim() : '',
+    subject: raw && typeof raw.subject === 'string' ? raw.subject : '',
+    priority: raw && validPriorities.includes(raw.priority) ? raw.priority : 'Medium',
+    done: Boolean(raw && raw.done),
+    dueDate: raw && isValidIsoDate(raw.dueDate) ? raw.dueDate : '',
+    createdAt: raw && typeof raw.createdAt === 'string' ? raw.createdAt : nowIso,
+    updatedAt: raw && typeof raw.updatedAt === 'string' ? raw.updatedAt : nowIso
+  };
+}
 
 function loadData(key, fallback) {
   try {
@@ -29,23 +54,44 @@ function loadData(key, fallback) {
   }
 }
 
+function loadSortPreference() {
+  try {
+    const saved = localStorage.getItem(SORT_KEY);
+    return VALID_SORTS.includes(saved) ? saved : 'newest';
+  } catch (err) {
+    return 'newest';
+  }
+}
+
+function migrateTasks(rawTasks) {
+  return rawTasks.map(normalizeTask).filter((t) => t.title.length > 0);
+}
+
 function saveData() {
   try {
     localStorage.setItem(SUBJECTS_KEY, JSON.stringify(subjects));
     localStorage.setItem(TASKS_KEY, JSON.stringify(tasks));
+    localStorage.setItem(SCHEMA_VERSION_KEY, String(CURRENT_SCHEMA_VERSION));
   } catch (err) {
     console.warn('localStorage save nahi hua:', err);
   }
 }
 
 let subjects = loadData(SUBJECTS_KEY, defaultSubjects);
-let tasks = loadData(TASKS_KEY, defaultTasks);
+let tasks = migrateTasks(loadData(TASKS_KEY, defaultTasks));
 let currentFilter = 'all';
+let currentSubjectFilter = '';
+let searchQuery = '';
+let sortBy = loadSortPreference();
+let editingTaskId = null;
+let shouldFocusEdit = false;
+let restoreEditFocusId = null;
 
 // 2. HTML Elements
 const statTotal = document.getElementById('stat-total');
 const statDone = document.getElementById('stat-done');
 const statPending = document.getElementById('stat-pending');
+const themeToggleBtn = document.getElementById('theme-toggle');
 
 const subjectCount = document.getElementById('subject-count');
 const overallPercent = document.getElementById('overall-percent');
@@ -60,10 +106,20 @@ const taskForm = document.getElementById('task-form');
 const taskInput = document.getElementById('task-title-input');
 const subjectSelect = document.getElementById('task-subject-select');
 const prioritySelect = document.getElementById('task-priority-select');
+const dueInput = document.getElementById('task-due-input');
 const taskSubmitBtn = document.getElementById('task-submit-btn');
+
+const searchInput = document.getElementById('task-search-input');
+const searchKbdHint = document.getElementById('task-search-kbd');
+const searchClearBtn = document.getElementById('task-search-clear');
 const filterButtons = document.querySelectorAll('.org-filter-btn');
+const subjectFilterSelect = document.getElementById('filter-subject-select');
+const sortSelect = document.getElementById('sort-select');
+
 const taskList = document.getElementById('task-list');
 const emptyState = document.getElementById('empty-state');
+const emptyStateText = document.getElementById('empty-state-text');
+const clearFiltersBtn = document.getElementById('clear-filters-btn');
 
 const toastContainer = document.getElementById('toast-container');
 const confirmModal = document.getElementById('confirm-modal');
@@ -116,7 +172,7 @@ function showToast(message, options = {}) {
   closeBtn.type = 'button';
   closeBtn.className = 'mol-toast-close';
   closeBtn.setAttribute('aria-label', 'Close notification');
-  closeBtn.textContent = '×';
+  closeBtn.textContent = '\u00d7';
   closeBtn.addEventListener('click', clearActiveToast);
   toast.appendChild(closeBtn);
 
@@ -194,7 +250,7 @@ function showConfirm({ title, message, confirmText = 'Delete' }) {
   });
 }
 
-// 4. Utility Helpers
+// 4. Utility & Local Date Helpers
 function calcPercent(done, total) {
   if (total === 0) return 0;
   return Math.round((done / total) * 100);
@@ -204,6 +260,99 @@ function getBadgeClass(priority) {
   if (priority === 'High') return 'badge-high';
   if (priority === 'Medium') return 'badge-med';
   return 'badge-low';
+}
+
+function toLocalIsoDate(dateObj) {
+  const y = dateObj.getFullYear();
+  const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+  const d = String(dateObj.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function getOffsetDateIso(offsetDays) {
+  const d = new Date();
+  d.setDate(d.getDate() + offsetDays);
+  return toLocalIsoDate(d);
+}
+
+function formatShortDate(isoStr) {
+  const [y, m, d] = isoStr.split('-').map(Number);
+  const dateObj = new Date(y, m - 1, d);
+  return dateObj.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+}
+
+function getDueMeta(dueDate, done) {
+  if (!isValidIsoDate(dueDate)) return null;
+  const short = formatShortDate(dueDate);
+  if (done) {
+    return { text: `Due ${short}`, className: 'mol-due-done' };
+  }
+  const today = getOffsetDateIso(0);
+  const tomorrow = getOffsetDateIso(1);
+  if (dueDate < today) {
+    return { text: `Overdue - ${short}`, className: 'mol-due-overdue' };
+  }
+  if (dueDate === today) {
+    return { text: 'Due Today', className: 'mol-due-today' };
+  }
+  if (dueDate === tomorrow) {
+    return { text: `Tomorrow - ${short}`, className: 'mol-due-soon' };
+  }
+  return { text: `Due ${short}`, className: 'mol-due-upcoming' };
+}
+
+function compareByNewest(a, b) {
+  const timeA = Date.parse(a.createdAt);
+  const timeB = Date.parse(b.createdAt);
+  if (!Number.isNaN(timeA) && !Number.isNaN(timeB) && timeA !== timeB) {
+    return timeB - timeA;
+  }
+  return Number(b.id) - Number(a.id);
+}
+
+function getFilteredAndSortedTasks() {
+  const query = searchQuery.trim().toLowerCase();
+
+  const filtered = tasks.filter((task) => {
+    if (currentFilter === 'pending' && task.done) return false;
+    if (currentFilter === 'done' && !task.done) return false;
+    if (currentSubjectFilter && task.subject !== currentSubjectFilter) return false;
+    if (query) {
+      const haystack = `${task.title} ${task.subject} ${task.priority}`.toLowerCase();
+      if (!haystack.includes(query)) return false;
+    }
+    return true;
+  });
+
+  return filtered.sort((a, b) => {
+    if (sortBy === 'priority') {
+      const rankDiff = (PRIORITY_RANK[a.priority] ?? 9) - (PRIORITY_RANK[b.priority] ?? 9);
+      if (rankDiff !== 0) return rankDiff;
+      const aHasDue = isValidIsoDate(a.dueDate);
+      const bHasDue = isValidIsoDate(b.dueDate);
+      if (aHasDue && bHasDue && a.dueDate !== b.dueDate) return a.dueDate.localeCompare(b.dueDate);
+      if (aHasDue !== bHasDue) return aHasDue ? -1 : 1;
+      return compareByNewest(a, b);
+    }
+    if (sortBy === 'due') {
+      const aHasDue = isValidIsoDate(a.dueDate);
+      const bHasDue = isValidIsoDate(b.dueDate);
+      if (aHasDue && bHasDue && a.dueDate !== b.dueDate) return a.dueDate.localeCompare(b.dueDate);
+      if (aHasDue !== bHasDue) return aHasDue ? -1 : 1;
+      const rankDiff = (PRIORITY_RANK[a.priority] ?? 9) - (PRIORITY_RANK[b.priority] ?? 9);
+      return rankDiff !== 0 ? rankDiff : compareByNewest(a, b);
+    }
+    if (sortBy === 'title') {
+      return a.title.localeCompare(b.title, undefined, { sensitivity: 'base' });
+    }
+    return compareByNewest(a, b);
+  });
+}
+
+function syncSearchClearVisibility() {
+  const hasText = searchInput.value.length > 0;
+  searchClearBtn.hidden = !hasText;
+  searchKbdHint.hidden = hasText;
 }
 
 // 5. Render Functions
@@ -244,6 +393,27 @@ function renderSubjectOptions() {
   if (subjects.some((s) => s.name === prevSelected)) {
     subjectSelect.value = prevSelected;
   }
+}
+
+function renderSubjectFilterOptions() {
+  if (currentSubjectFilter && !subjects.some((s) => s.name === currentSubjectFilter)) {
+    currentSubjectFilter = '';
+  }
+
+  subjectFilterSelect.innerHTML = '';
+  const allOpt = document.createElement('option');
+  allOpt.value = '';
+  allOpt.textContent = 'All Subjects';
+  subjectFilterSelect.appendChild(allOpt);
+
+  subjects.forEach((subject) => {
+    const opt = document.createElement('option');
+    opt.value = subject.name;
+    opt.textContent = subject.name;
+    subjectFilterSelect.appendChild(opt);
+  });
+
+  subjectFilterSelect.value = currentSubjectFilter;
 }
 
 function renderSubjects() {
@@ -322,6 +492,12 @@ function renderSubjects() {
       const removedTasks = tasks
         .map((t, idx) => ({ task: t, idx }))
         .filter((entry) => entry.task.subject === removedSubject.name);
+      if (removedTasks.some((entry) => entry.task.id === editingTaskId)) {
+        editingTaskId = null;
+      }
+      if (currentSubjectFilter === removedSubject.name) {
+        currentSubjectFilter = '';
+      }
       tasks = tasks.filter((t) => t.subject !== removedSubject.name);
       renderAll();
 
@@ -357,20 +533,159 @@ function renderSubjects() {
   });
 }
 
+function createInlineEditCard(task) {
+  const card = document.createElement('div');
+  card.className = 'mol-task-item mol-task-item--editing';
+
+  const form = document.createElement('form');
+  form.className = 'mol-task-edit-form';
+
+  const titleEdit = document.createElement('input');
+  titleEdit.type = 'text';
+  titleEdit.className = 'atom-input';
+  titleEdit.value = task.title;
+  titleEdit.placeholder = 'Task name...';
+  titleEdit.setAttribute('aria-label', 'Edit task title');
+
+  const grid = document.createElement('div');
+  grid.className = 'mol-task-edit-grid';
+
+  const subjectEdit = document.createElement('select');
+  subjectEdit.className = 'atom-input mol-form-select';
+  subjectEdit.setAttribute('aria-label', 'Edit task subject');
+  subjects.forEach((s) => {
+    const opt = document.createElement('option');
+    opt.value = s.name;
+    opt.textContent = s.name;
+    subjectEdit.appendChild(opt);
+  });
+  if (!subjects.some((s) => s.name === task.subject) && task.subject) {
+    const fallbackOpt = document.createElement('option');
+    fallbackOpt.value = task.subject;
+    fallbackOpt.textContent = task.subject;
+    subjectEdit.appendChild(fallbackOpt);
+  }
+  subjectEdit.value = task.subject;
+
+  const priorityEdit = document.createElement('select');
+  priorityEdit.className = 'atom-input mol-form-select';
+  priorityEdit.setAttribute('aria-label', 'Edit task priority');
+  ['High', 'Medium', 'Low'].forEach((p) => {
+    const opt = document.createElement('option');
+    opt.value = p;
+    opt.textContent = p;
+    priorityEdit.appendChild(opt);
+  });
+  priorityEdit.value = task.priority;
+
+  const dueEdit = document.createElement('input');
+  dueEdit.type = 'date';
+  dueEdit.className = 'atom-input';
+  dueEdit.value = task.dueDate || '';
+  dueEdit.setAttribute('aria-label', 'Edit task due date');
+
+  grid.append(subjectEdit, priorityEdit, dueEdit);
+
+  const actions = document.createElement('div');
+  actions.className = 'mol-task-edit-actions';
+
+  const cancelBtn = document.createElement('button');
+  cancelBtn.type = 'button';
+  cancelBtn.className = 'atom-btn atom-btn-outline mol-edit-cancel-btn';
+  cancelBtn.textContent = 'Cancel';
+
+  const saveBtn = document.createElement('button');
+  saveBtn.type = 'submit';
+  saveBtn.className = 'atom-btn mol-edit-save-btn';
+  saveBtn.textContent = 'Save';
+
+  function cancelEdit() {
+    editingTaskId = null;
+    shouldFocusEdit = false;
+    restoreEditFocusId = task.id;
+    renderTasks();
+  }
+
+  cancelBtn.addEventListener('click', cancelEdit);
+
+  form.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      cancelEdit();
+    }
+  });
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const updatedTitle = titleEdit.value.trim();
+    if (!updatedTitle) {
+      showToast('Task name cannot be empty.', { type: 'error', duration: 2800 });
+      titleEdit.focus();
+      return;
+    }
+
+    task.title = updatedTitle;
+    task.subject = subjectEdit.value;
+    task.priority = priorityEdit.value;
+    task.dueDate = isValidIsoDate(dueEdit.value) ? dueEdit.value : '';
+    task.updatedAt = new Date().toISOString();
+
+    editingTaskId = null;
+    shouldFocusEdit = false;
+    restoreEditFocusId = task.id;
+    renderAll();
+    showToast(`Updated "${task.title}"`, { type: 'success', duration: 2500 });
+  });
+
+  actions.append(cancelBtn, saveBtn);
+  form.append(titleEdit, grid, actions);
+  card.appendChild(form);
+
+  return { card, titleEdit };
+}
+
 function renderTasks() {
   taskList.innerHTML = '';
 
-  const filteredTasks = tasks.filter((task) => {
-    if (currentFilter === 'pending') return !task.done;
-    if (currentFilter === 'done') return task.done;
-    return true;
-  });
+  const filteredTasks = getFilteredAndSortedTasks();
+  const totalCount = tasks.length;
+  const word = totalCount === 1 ? 'task' : 'tasks';
+  const hasActiveFilter =
+    currentFilter !== 'all' || currentSubjectFilter !== '' || searchQuery.trim() !== '';
 
-  const word = filteredTasks.length === 1 ? 'task' : 'tasks';
-  taskCount.textContent = `${filteredTasks.length} ${word}`;
-  emptyState.hidden = filteredTasks.length > 0;
+  taskCount.textContent =
+    filteredTasks.length === totalCount
+      ? `${totalCount} ${word}`
+      : `${filteredTasks.length} of ${totalCount} ${word}`;
+
+  if (filteredTasks.length === 0) {
+    emptyState.hidden = false;
+    if (totalCount === 0) {
+      emptyStateText.textContent = 'Abhi koi task nahi hai. Upar se apna pehla task add karein!';
+      clearFiltersBtn.hidden = true;
+    } else if (hasActiveFilter) {
+      emptyStateText.textContent = 'Is search ya filter mein koi task match nahi hua.';
+      clearFiltersBtn.hidden = false;
+    } else {
+      emptyStateText.textContent = 'Is filter mein abhi koi task nahi hai.';
+      clearFiltersBtn.hidden = true;
+    }
+  } else {
+    emptyState.hidden = true;
+  }
+
+  let editInputToFocus = null;
 
   filteredTasks.forEach((task) => {
+    if (editingTaskId === task.id) {
+      const { card, titleEdit } = createInlineEditCard(task);
+      taskList.appendChild(card);
+      if (shouldFocusEdit) {
+        editInputToFocus = titleEdit;
+      }
+      return;
+    }
+
     const card = document.createElement('div');
     card.className = task.done ? 'mol-task-item mol-task-completed' : 'mol-task-item';
 
@@ -384,15 +699,31 @@ function renderTasks() {
     checkbox.id = `task-${task.id}`;
     checkbox.addEventListener('change', () => {
       task.done = checkbox.checked;
+      task.updatedAt = new Date().toISOString();
       renderAll();
     });
+
+    const content = document.createElement('div');
+    content.className = 'mol-task-content';
 
     const label = document.createElement('label');
     label.className = 'mol-task-title';
     label.htmlFor = checkbox.id;
-    label.textContent = `${task.subject} — ${task.title}`;
+    label.textContent = `${task.subject} \u2014 ${task.title}`;
+    content.appendChild(label);
 
-    left.append(checkbox, label);
+    const dueMeta = getDueMeta(task.dueDate, task.done);
+    if (dueMeta) {
+      const metaRow = document.createElement('div');
+      metaRow.className = 'mol-task-meta';
+      const dueBadge = document.createElement('span');
+      dueBadge.className = `mol-due-badge ${dueMeta.className}`;
+      dueBadge.textContent = dueMeta.text;
+      metaRow.appendChild(dueBadge);
+      content.appendChild(metaRow);
+    }
+
+    left.append(checkbox, content);
 
     const right = document.createElement('div');
     right.className = 'mol-task-right';
@@ -401,6 +732,18 @@ function renderTasks() {
     badge.className = `atom-badge ${getBadgeClass(task.priority)}`;
     badge.textContent = task.priority;
 
+    const editBtn = document.createElement('button');
+    editBtn.type = 'button';
+    editBtn.className = 'mol-task-edit-btn';
+    editBtn.dataset.editId = String(task.id);
+    editBtn.setAttribute('aria-label', `Edit ${task.title}`);
+    editBtn.textContent = 'Edit';
+    editBtn.addEventListener('click', () => {
+      editingTaskId = task.id;
+      shouldFocusEdit = true;
+      renderTasks();
+    });
+
     const deleteBtn = document.createElement('button');
     deleteBtn.type = 'button';
     deleteBtn.className = 'atom-btn atom-btn-danger';
@@ -408,6 +751,7 @@ function renderTasks() {
     deleteBtn.addEventListener('click', () => {
       const taskIndex = tasks.findIndex((t) => t.id === task.id);
       if (taskIndex === -1) return;
+      if (editingTaskId === task.id) editingTaskId = null;
       const [removedTask] = tasks.splice(taskIndex, 1);
       renderAll();
 
@@ -425,16 +769,27 @@ function renderTasks() {
       });
     });
 
-    right.append(badge, deleteBtn);
+    right.append(badge, editBtn, deleteBtn);
     card.append(left, right);
     taskList.appendChild(card);
   });
+
+  if (editInputToFocus) {
+    shouldFocusEdit = false;
+    editInputToFocus.focus();
+    editInputToFocus.select();
+  } else if (restoreEditFocusId !== null) {
+    const targetBtn = taskList.querySelector(`[data-edit-id="${restoreEditFocusId}"]`);
+    restoreEditFocusId = null;
+    if (targetBtn) targetBtn.focus();
+  }
 }
 
 function renderAll() {
   saveData();
   renderHeaderStats();
   renderSubjectOptions();
+  renderSubjectFilterOptions();
   renderSubjects();
   renderTasks();
 }
@@ -467,6 +822,8 @@ taskForm.addEventListener('submit', (e) => {
   e.preventDefault();
   const title = taskInput.value.trim();
   const subject = subjectSelect.value;
+  const dueDate = isValidIsoDate(dueInput.value) ? dueInput.value : '';
+
   if (!subject) {
     showToast('Add a subject first before adding tasks.', { type: 'error', duration: 3000 });
     subjectInput.focus();
@@ -478,15 +835,20 @@ taskForm.addEventListener('submit', (e) => {
     return;
   }
 
+  const nowIso = new Date().toISOString();
   tasks.push({
     id: Date.now(),
     title: title,
     subject: subject,
     priority: prioritySelect.value,
-    done: false
+    done: false,
+    dueDate: dueDate,
+    createdAt: nowIso,
+    updatedAt: nowIso
   });
 
   taskInput.value = '';
+  dueInput.value = '';
   renderAll();
   showToast(`Added task "${title}"`, { type: 'success', duration: 2500 });
 });
@@ -496,15 +858,85 @@ filterButtons.forEach((btn) => {
     filterButtons.forEach((b) => b.classList.remove('active'));
     btn.classList.add('active');
     currentFilter = btn.dataset.filter;
+    editingTaskId = null;
     renderTasks();
   });
 });
 
-renderAll();
-// 7. Theme Toggle (Light / Dark + OS preference + localStorage)
-const THEME_KEY = 'studyflow_theme_v1';
-const themeToggleBtn = document.getElementById('theme-toggle');
+searchInput.addEventListener('input', () => {
+  searchQuery = searchInput.value;
+  editingTaskId = null;
+  syncSearchClearVisibility();
+  renderTasks();
+});
 
+searchInput.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    e.preventDefault();
+    if (searchInput.value) {
+      searchQuery = '';
+      searchInput.value = '';
+      syncSearchClearVisibility();
+      renderTasks();
+    } else {
+      searchInput.blur();
+    }
+  }
+});
+
+searchClearBtn.addEventListener('click', () => {
+  searchQuery = '';
+  searchInput.value = '';
+  syncSearchClearVisibility();
+  renderTasks();
+  searchInput.focus();
+});
+
+subjectFilterSelect.addEventListener('change', () => {
+  currentSubjectFilter = subjectFilterSelect.value;
+  editingTaskId = null;
+  renderTasks();
+});
+
+sortSelect.value = sortBy;
+sortSelect.addEventListener('change', () => {
+  const nextSort = sortSelect.value;
+  sortBy = VALID_SORTS.includes(nextSort) ? nextSort : 'newest';
+  try {
+    localStorage.setItem(SORT_KEY, sortBy);
+  } catch (err) {
+    console.warn('Sort preference save nahi hua:', err);
+  }
+  renderTasks();
+});
+
+clearFiltersBtn.addEventListener('click', () => {
+  currentFilter = 'all';
+  currentSubjectFilter = '';
+  searchQuery = '';
+  searchInput.value = '';
+  subjectFilterSelect.value = '';
+  filterButtons.forEach((b) => b.classList.toggle('active', b.dataset.filter === 'all'));
+  syncSearchClearVisibility();
+  renderTasks();
+  searchInput.focus();
+});
+
+// Keyboard shortcut: press '/' outside inputs to jump straight to Search
+document.addEventListener('keydown', (e) => {
+  if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (confirmModal && !confirmModal.hidden) return;
+  const active = document.activeElement;
+  const tag = active ? active.tagName : '';
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (active && active.isContentEditable)) {
+    return;
+  }
+  e.preventDefault();
+  searchInput.focus();
+  searchInput.select();
+});
+
+// 7. Theme Toggle (Light / Dark + OS preference + localStorage)
 function getActiveTheme() {
   const current = document.documentElement.dataset.theme;
   if (current === 'dark' || current === 'light') return current;
@@ -536,7 +968,6 @@ if (themeToggleBtn) {
   });
 }
 
-// OS theme change tabhi follow hoga jab user ne manual choice save na ki ho
 if (window.matchMedia) {
   const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
   const onSystemThemeChange = (e) => {
@@ -552,3 +983,6 @@ if (window.matchMedia) {
     mediaQuery.addEventListener('change', onSystemThemeChange);
   }
 }
+
+syncSearchClearVisibility();
+renderAll();

@@ -1,75 +1,199 @@
-/* ===  MOLECULES 1 === */
+/* === MOLECULE 1: TaskItem + Due Dates + Inline Edit === */
 .mol-task-item {
     display: flex;
-    /* left aur right hisse ko ek hi line mein rakhta hai */
     justify-content: space-between;
-    /* left aur right hisse ke beech mein space deta hai */
     align-items: center;
-    /* Card ke andar sabhi cheezon ko vertically center mein align karta hai */
     gap: 12px;
-    /* Left aur right hisse ke beech kam se kam 12px ka gap rakhta hai */
     padding: 12px 16px;
-    /* Card ke andar upar-neeche 12px aur left-right 16px space deta hai */
     background: var(--card-bg);
-    /* Card ka background white rakhta hai (base.css variable se) */
     border: 1px solid var(--border);
-    /* Charon taraf 1px moti halki grey border lagata hai */
     border-radius: 10px;
-    /* Card ke corners ko thoda gol karta hai */
     margin-bottom: 10px;
-    /* Ek task card aur dusre card ke beech neeche 10px gap deta hai */
 }
-
-/* .mol-task-item class yahan band hui */
 
 .mol-task-left {
-    /* Checkbox aur task ke naam ko saath rakhne wala group */
     display: flex;
-    /* Checkbox aur text ko ek hi line mein side-by-side rakhta hai */
-    align-items: center;
-    /* Checkbox aur text ko vertically ek seedh mein lata hai */
+    align-items: flex-start;
     gap: 10px;
-    /* Checkbox aur task text ke beech 10px ki doori rakhta hai */
     flex: 1;
-    /* Card ki bachi hui poori chaudai is left hisse ko de deta hai */
     min-width: 0;
-    /* Lamba task text aane par card se bahar nikalne ki jagah wrap hone deta hai */
 }
 
-/* .mol-task-left class yahan band hui */
+.mol-task-left .atom-checkbox {
+    margin-top: 2px;
+    flex-shrink: 0;
+}
+
+.mol-task-content {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 0;
+    flex: 1;
+}
+
 .mol-task-title {
-    /* Task ke naam wale text ka design */
     font-size: 14px;
-    /* Text ka size saaf padhne layak (14px) rakhta hai */
     font-weight: 500;
-    /* Text ko thoda mota (medium weight) rakhta hai */
     color: var(--text-main);
-    /* Dark slate text color lagata hai (base.css variable se) */
     cursor: pointer;
-    /* Mouse le jane par hand icon dikhata hai (clickable feel ke liye) */
+    word-break: break-word;
+    line-height: 1.35;
 }
 
-/* .mol-task-title class yahan band hui */
 .mol-task-completed .mol-task-title {
-    /* Sirf us task title par lagega jiske card par completed class ho */
     text-decoration: line-through;
-    /* Task ke naam ke beech se kaatne wali (strikethrough) line lagata hai */
     color: var(--text-muted);
-    /* Text ka color dark se badal kar halka grey kar deta hai */
 }
 
-/* .mol-task-completed rule yahan band hua */
+.mol-task-meta {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.mol-due-badge {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 99px;
+    border: 1px solid transparent;
+    display: inline-block;
+}
+
+.mol-due-overdue {
+    background: #fee2e2;
+    color: #b91c1c;
+    border-color: #fecaca;
+}
+
+.mol-due-today {
+    background: #fef3c7;
+    color: #b45309;
+    border-color: #fde68a;
+}
+
+.mol-due-soon {
+    background: #e0e7ff;
+    color: #4338ca;
+    border-color: #c7d2fe;
+}
+
+.mol-due-upcoming,
+.mol-due-done {
+    background: #f1f5f9;
+    color: var(--text-muted);
+    border-color: var(--border);
+}
 
 .mol-task-right {
-    /* Priority badge aur Delete button ko saath rakhne wala group */
     display: flex;
-    /* Badge aur Delete button ko ek hi line mein rakhta hai */
     align-items: center;
-    /* Dono ko vertically beech mein align karta hai */
-    gap: 8px;
-    /* Badge aur Delete button ke beech 8px ka gap deta hai */
+    gap: 6px;
     flex-shrink: 0;
-    /* Lamba task text aane par bhi badge aur button ko sikudne nahi deta */
 }
 
-/* .mol-task-right class yahan band hui */
+.mol-task-edit-btn {
+    background: transparent;
+    color: var(--primary);
+    border: 1px solid var(--border);
+    padding: 5px 10px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.mol-task-edit-btn:hover {
+    border-color: var(--primary);
+    background: #eef2ff;
+}
+
+.mol-task-edit-btn:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+}
+
+/* Inline Edit Mode */
+.mol-task-item--editing {
+    display: block;
+    border-color: var(--primary);
+    background: #f8fafc;
+}
+
+.mol-task-edit-form {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.mol-task-edit-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.mol-task-edit-grid .atom-input {
+    width: 100%;
+    min-width: 0;
+}
+
+.mol-task-edit-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+.mol-edit-save-btn,
+.mol-edit-cancel-btn {
+    padding: 6px 14px;
+    font-size: 12px;
+}
+
+.atom-btn.mol-edit-cancel-btn:hover {
+    background: var(--bg);
+    color: var(--primary-hover);
+}
+
+/* Add New Task form due-date row */
+.mol-form-row-bottom {
+    justify-content: space-between;
+}
+
+.mol-form-due-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 1;
+    min-width: 210px;
+}
+
+.mol-form-due-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-muted);
+    white-space: nowrap;
+}
+
+.mol-form-date {
+    flex: 1;
+    width: auto;
+    min-width: 135px;
+}
+
+@media (max-width: 600px) {
+    .mol-task-item {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .mol-task-right {
+        justify-content: flex-end;
+    }
+
+    .mol-task-edit-grid {
+        grid-template-columns: 1fr;
+    }
+}
