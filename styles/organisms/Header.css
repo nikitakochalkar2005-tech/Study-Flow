@@ -1,0 +1,151 @@
+/* === ORGANISM 1: Header == */
+.org-header {
+    /* poore header bar ka white  box */
+    background: var(--card-bg);
+    /* white background color */
+    border: 1px solid var(--border);
+    /* halki grey border */
+    border-radius: 12px;
+    /* konon ko gol banata hai */
+    padding: 16px 20px;
+    /* andar space (upar-neeche 16px, side 20px)*/
+    display: flex;
+    /*left aur right hisse ko ek line mein rakhta hai */
+    justify-content: space-between;
+    /*brand left aur stats right kinare par */
+    align-items: center;
+    /* vertically beech mein align karta hai */
+    gap: 16px;
+    /* left aur right ke beech 16px doori */
+    flex-wrap: wrap;
+    /* chhoti screen par neeche wrap ho jaye */
+    margin-bottom: 20px;
+    /*neeche wale section se 20px gap*/
+
+
+}
+
+/* === HEADER PART 2: Brand logo and Title === */
+.org-header-brand {
+    display: flex;
+    /*logo aur text block ko ek hi line mein side-by-side rakhta hai */
+    align-items: center;
+    /* logo aur text ko upar-neeche (vertically) beech mein align karta hai */
+    gap: 12px;
+    /* logo box aur text ke beech 12px ki doori rakhta hai */
+
+}
+
+/* class yahan band hui */
+.org-logo-box {
+    /* "SF" wala blue square logo box */
+    width: 42px;
+    /* Box ki chaudai 42px fix karta hai */
+    height: 42px;
+    /* Box ki unchai 42px fix karta hai (perfect square banega) */
+    background: var(--primary);
+    /* Box ko StudyFlow ke theme blue color se bharta hai (base.css se) */
+    color: #ffffff;
+    /* Andar wale "SF" letters ko pure white color deta hai */
+    border-radius: 10px;
+    /* Square box ke konon ko 10px gol (rounded) banata hai */
+    display: flex;
+    /* "SF" text ko box ke andar align karne ke liye flex chalu karta hai */
+    align-items: center;
+    /* "SF" ko upar-neeche bilkul beech mein rakhta hai */
+    justify-content: center;
+    /* "SF" ko left-right bilkul beech mein rakhta hai */
+    font-size: 16px;
+    /* "SF" text ka size 16px set karta hai */
+    font-weight: 700;
+    /* "SF" ko bold banata hai taaki logo ubhar kar dikhe */
+    flex-shrink: 0;
+    /* Chhoti screen par bhi logo box ko dabne ya sikudne se rokta hai */
+}
+
+/* .org-logo-box class yahan band hui */
+
+.org-app-title {
+    margin: 0;
+    /* Browser ks extra  default upar -neeche margin hatata hai */
+    font-size: 20px;
+    /* bada aur saaf heading size (20px) rakhta hai */
+    font-weight: 700;
+    /* heading ko dark bold banata hai */
+    color: var(--text-main);
+    /* dark slate text color lagata hai (base.css se) */
+    line-height: 1.2;
+    /* title ke upar-neeche ki extra height tight  aur clean rakhta hai */
+
+}
+
+/* org-app-title class yahan band hui */
+.org-app-subtitle {
+    /* Title ke neeche dikhne wali chhoti tagline */
+    margin: 2px 0 0;
+    /* sirf upar 2px ka chhota gap, right /bottom/left margin zero */
+    font-size: 12px;
+    /* chhota secondary text  size (12px) rakhta hai */
+    color: var(--text-muted);
+    /* Halka grey color deta hai taaki main title highlight rahe */
+}
+
+/* === HEADER 1: Right Side Stat Pills === */
+.org-header-stats {
+    /* teeno stat boxes ko group mein  rakhane wala container */
+    display: flex;
+    /* teeno pills ko ek horizontal line mein rakhta hai */
+    align-items: center;
+    /* teeno boxes ko vertically seedhi line mein align karta hai */
+    gap: 10px;
+    /* har box ke beech 10px ka  barabar gap rakhta hai */
+    flex-wrap: wrap;
+    /* screen chhoti ho toh boxes ko neeche line mein  bhejta hai */
+
+}
+
+/* org-header-stats class yahan band hui */
+.org-stat-pill {
+    background: #f8fafc;
+    /* white header par halki grey tint deta hai taaki box alag dikhe */
+    border: 1px solid var(--border);
+    /* charon taraf 1px halki grey border lagata hai */
+    border-radius: 8px;
+    /* box ke charon konon ko 8px gol (rounded) banata hai */
+    padding: 6px 12px;
+    /* andar upar-neeche 6px aur left-right 12px ka space deta hai */
+    text-align: center;
+    /* number aur label  dono ko box ke beech mein center karta hai */
+    min-width: 68px;
+    /* teeno boxes ko lagbha barabar chaudai (68px+) deta hai */
+
+}
+
+/* org-stat-pill class yahan band hui */
+.org-stat-value {
+    /* Box ke andar upar dikhne wala number (5, 2, 3) */
+    display: block;
+    /* Number ko apni alag upar wali line mein rakhta hai (chipkega nahi) */
+    font-size: 16px;
+    /* Number ko thoda bada (16px) dikhata hai */
+    font-weight: 700;
+    /* Number ko bold banata hai taaki turant dikhe */
+    color: var(--primary);
+    /* Primary blue color lagata hai (base.css se) */
+    line-height: 1.2;
+    /* Number aur neeche wale label ke beech compact height rakhta hai */
+}
+
+/* .org-stat-value yahan band hua */
+
+.org-stat-label {
+    /* Number ke neeche dikhne wala chhota label */
+    display: block;
+    /* Label ko number ke neeche wali alag line mein lata hai */
+    font-size: 11px;
+    /* Chhota aur saaf text size (11px) rakhta hai */
+    color: var(--text-muted);
+    /* Halka grey color deta hai taaki number main highlight rahe */
+    margin-top: 2px;
+    /* Number aur label ke beech 2px ka chhota gap deta hai */
+}

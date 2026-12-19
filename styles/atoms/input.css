@@ -1,0 +1,26 @@
+/* === ATOM 2: Input Field === */
+.atom-input {
+    width: 100%;
+    /* Box ko container ki poori chaudai (full width) di */
+    padding: 10px 12px;
+    /* Box ke andar type karne ke liye space di */
+    border: 1px solid var(--border);
+    /* Charon taraf halki grey border lagayi */
+    border-radius: 8px;
+    /* Box ke konon ko halka 8px round kiya */
+    font-size: 14px;
+    /* Andar likhe text ka size 14px set kiya */
+    background: #ffffff;
+    /* Box ka background white rakha */
+    outline: none;
+    /* Click karne par aane wali default black line hatayi */
+}
+
+/* .atom-input class yahan band hui */
+.atom-input:focus {
+    /* Jab user box mein type karne ke liye click kare */
+    border-color: var(--primary);
+    /* Tab border ka color blue (--primary) ho jayega */
+}
+
+/* .atom-input:focus yahan band hua */

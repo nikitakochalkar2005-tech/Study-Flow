@@ -1,0 +1,72 @@
+/* === MOLECULE 3: Add Task Form === */
+.mol-task-form {
+    /* poore add task form card ka bahari white box */
+    background: var(--card-bg);
+    /* card ka background pure white rakhta hai (base.css se) */
+    border: 1px solid var(--border);
+    /* charon taraf 1px halki grey border lagata hai */
+    border-radius: 10px;
+    /* card ke charon konon ko 10px gol (rounded) banata hai */
+    padding: 16px;
+    /* card ke andar taraf 16px ki barabar space deta hai */
+    display: flex;
+    /* form ke andar ke elements ko flex layout deta hai */
+    flex-direction: column;
+    /* heading, input box aur bottom row ko upar-nrrche line mein lagata hai */
+    gap: 12px;
+    /* har line (row) ke beech 12px ka barabar gap deta hai */
+    margin-bottom: 16px;
+    /* form card aur neeche wali list ke beech 16px ki doori rakhta hai */
+
+}
+
+/* .mol-task-form class yahan band hui */
+.mol-form-title {
+    /* form ke upar dikhne wali " Add New Task" heading ka style */
+    font-size: 15px;
+    /* text ka  size task text se thoda bada (15px) rakhta hai */
+    font-weight: 600;
+    /*  text ko semi-bold banata hai taaki  tile saaf dikhe */
+    color: var(--text-main);
+    /* dark slate  color lagata hai (base.css se) */
+
+}
+
+/* .mol-form-title class yahan band hui */
+.mol-form-row {
+    /* Bottom row jisme 2 dropdowns aur Add Task button saath aayenge */
+    display: flex;
+    /* Dono dropdowns aur button ko ek hi horizontal line mein rakhta hai */
+    align-items: center;
+    /* Teeno items ko vertically ek seedhi beech wali line mein align karta hai */
+    gap: 10px;
+    /* Dropdowns aur button ke beech 10px ka gap deta hai */
+    flex-wrap: wrap;
+    /* Screen chhoti hone par items ko bahar nikalne ki jagah next line par bhejta hai */
+}
+
+/* .mol-form-row class yahan band hui */
+.mol-form-select {
+    /* Dropdown (<select>) boxes ke liye extra adjustment (Atom 2 ke upar) */
+    flex: 1;
+    /* Button ki jagah chhodkar bachi hui chaudai dono dropdowns mein barabar baantta hai */
+    width: auto;
+    /* input.css wali 100% width ko override karta hai taaki ek line mein fit hon */
+    min-width: 130px;
+    /* Dropdown ko itna chhota hone se rokta hai ki text katne lage */
+    background: var(--card-bg);
+    /* Dropdown ka background pure white rakhta hai */
+    cursor: pointer;
+    /* Mouse le jane par hand icon dikhata hai (clickable feel ke liye) */
+}
+
+/* .mol-form-select class yahan band hui */
+.mol-form-submit {
+    /* "Add Task" button ke liye extra safety class (Atom 1 ke upar) */
+    flex-shrink: 0;
+    /* Jagah kam hone par bhi button ko sikudne nahi deta */
+    white-space: nowrap;
+    /* "Add Task" text ko hamesha ek hi line mein rakhta hai */
+}
+
+/* .mol-form-submit class yahan band hui */

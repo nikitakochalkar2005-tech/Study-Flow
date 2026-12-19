@@ -1,0 +1,44 @@
+/*=== ATOM 3: Priority Badge ===*/
+.atom-badge {
+    /* Har priority badge ka common base style */
+    padding: 3px 10px;
+    /* Upar-neeche 3px aur left-right 10px space di */
+    border-radius: 12px;
+    /* Badge ko pill (capsule) jaisa gol kiya */
+    font-size: 12px;
+    /* Badge ke text ka size chhota (12px) rakha */
+    font-weight: 600;
+    /* Text ko semi-bold kiya taaki saaf dikhe */
+    display: inline-block;
+    /* Badge ko apne text jitni hi jagah lene di */
+}
+
+/* .atom-badge class yahan band hui */
+
+.badge-high {
+    /* High priority task ke liye red badge */
+    background: var(--high);
+    /* Halka red background lagaya */
+    color: var(--high-text);
+    /* Dark red text color lagaya */
+}
+
+/* .badge-high class yahan band hui */
+.badge-med {
+    /* Medium priority task ke liye yellow badge */
+    background: var(--med);
+    /* Halka yellow background lagaya */
+    color: var(--med-text);
+    /* Dark orange text color lagaya */
+}
+
+/* .badge-med class yahan band hui */
+.badge-low {
+    /* Low priority task ke liye green badge */
+    background: var(--low);
+    /* Halka green background lagaya */
+    color: var(--low-text);
+    /* Dark green text color lagaya */
+}
+
+/* .badge-low class yahan band hui */

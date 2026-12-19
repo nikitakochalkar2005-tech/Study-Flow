@@ -1,0 +1,31 @@
+/* === LEVEL 4: TEMPLATE (DashboardLayout) === */
+.tpl-app {
+    max-width: 1160px;                                          /* Badi screen par app ki maximum chaudai */
+    margin: 0 auto;                                             /* Poore app ko center mein lata hai */
+    padding: 24px 20px 40px;                                    /* Outer spacing */
+    display: flex;
+    flex-direction: column;
+    gap: 20px;                                                  /* Header aur main ke beech 20px gap */
+}
+
+.tpl-app .org-header {
+    margin-bottom: 0;                                           /* Double-gap fix */
+}
+
+.tpl-main {
+    display: grid;
+    grid-template-columns: minmax(360px, 1fr) minmax(0, 1.25fr); /* Left compact, right thoda chauda */
+    gap: 20px;                                                  /* Dono columns ke beech 20px gap */
+    align-items: start;                                         /* Chhote card ko stretch hone se rokta hai */
+}
+
+.tpl-main .org-subject-dashboard,
+.tpl-main .org-task-board {
+    margin-bottom: 0;                                           /* Grid gap hi spacing control karega */
+}
+
+@media (max-width: 900px) {
+    .tpl-main {
+        grid-template-columns: 1fr;                             /* Chhoti screen par 1 column stacked layout */
+    }
+}

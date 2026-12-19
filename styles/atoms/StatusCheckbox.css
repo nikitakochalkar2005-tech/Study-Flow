@@ -1,0 +1,14 @@
+/*=== ATOM 4: StatusCheckbox ===*/
+.atom-checkbox {
+    /* Task complete mark karne wale checkbox ki class */
+    width: 18px;
+    /* Checkbox ki chaudai 18px set ki taaki aasani se click ho */
+    height: 18px;
+    /* Checkbox ki height 18px set ki taaki aasani se click ho */
+    accent-color: var(--primary);
+    /* Tick karne par checkbox ka color theme blue (--primary) hoga */
+    cursor: pointer;
+    /* Mouse le jane par hand pointer icon dikhega */
+}
+
+/* .atom-checkbox class yahan band hui */

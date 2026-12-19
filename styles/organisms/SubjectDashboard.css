@@ -1,0 +1,188 @@
+/* === ORGANISM 3: SubjectDashboard (Part 1) === */
+.org-subject-dashboard {
+    background: var(--card-bg);
+    /* card ka background pure white hai (base.css se) */
+    border: 1px solid var(--border);
+    /* charon taraf 1px halki grey border lagata hai */
+    border-radius: 12px;
+    /* charon konon ko 12px gol (rounded) banata hai */
+    padding: 20px;
+    /* box ke andar charon taraf 20px barabar jagah deta hai */
+    margin-bottom: 20px;
+    /* is card aur neeche wale section ke beech 20px gap */
+}
+
+.org-subject-header {
+    display: flex;
+    /* title aur count ko ek hi horizontal line mein rakhta hai */
+    justify-content: space-between;
+    /* title left aur count right kinare par bhejta hai */
+    align-items: center;
+    /* dono ko vertically beech wali line mein align karta hai */
+    gap: 12px;
+    /* dono ke beech kam se kam 12px ki doori rakhta hai */
+    flex-wrap: wrap;
+    /* chhoti screen par count neeche wali line mein aa jayega */
+    margin-bottom: 16px;
+    /* heading row aur neeche wale content ke beech 16px gap */
+}
+
+.org-subject-title {
+    margin: 0;
+    /* Browser ka extra default upar-neeche margin hatata hai */
+    font-size: 18px;
+    /* TaskBoard heading (18px) jitna hi saaf size */
+    font-weight: 700;
+    /* text ko bold banata hai taaki title highlight ho */
+    color: var(--text-main);
+    /* dark slate text color lagata hai (base.css se) */
+}
+
+.org-subject-count {
+    font-size: 13px;
+    /* chhota aur readable count text size */
+    font-weight: 500;
+    /* halka medium bold text */
+    color: var(--text-muted);
+    /* halka grey color lagata hai (base.css se) */
+}
+
+.org-subject-list .mol-subject-card {
+    margin-bottom: 0;
+    /* grid gap ke saath double gap hone se rokta hai */
+}
+
+/* === ORGANISM 3: SubjectDashboard (Part 2) === */
+.org-overall-progress {
+    background: #f8fafc;
+    /* white card par halka cool-grey tint deta hai */
+    border: 1px solid var(--border);
+    /* charon taraf 1px halki grey border lagata hai */
+    border-radius: 10px;
+    /* box ke konon ko 10px gol (rounded) banata hai */
+    padding: 14px 16px;
+    /* andar upar-neeche 14px, left-right 16px space */
+    margin-bottom: 16px;
+    /* is box aur neeche wale form ke beech 16px gap */
+}
+
+.org-overall-top {
+    display: flex;
+    /* label aur percentage ko ek line mein rakhta hai */
+    justify-content: space-between;
+    /* label left aur percentage right kinare par */
+    align-items: center;
+    /* dono ko vertically beech wali line mein align karta hai */
+    margin-bottom: 8px;
+    /* text aur progress bar ke beech 8px gap */
+}
+
+.org-overall-label {
+    font-size: 13px;
+    /* saaf aur readable chhota heading size */
+    font-weight: 600;
+    /* halka bold taaki turant highlight ho */
+    color: var(--text-main);
+    /* dark slate text color (base.css se) */
+}
+
+.org-overall-percent {
+    font-size: 13px;
+    /* label ke barabar text size */
+    font-weight: 700;
+    /* percentage number ko bold highlight */
+    color: var(--primary);
+    /* theme blue color lagata hai (base.css se) */
+}
+
+.org-add-subject-form {
+    display: flex;
+    /* input aur button ko ek horizontal line mein rakhta hai */
+    align-items: center;
+    /* dono ko vertically ek seedh mein lata hai */
+    gap: 10px;
+    /* input aur button ke beech 10px ki doori rakhta hai */
+    flex-wrap: wrap;
+    /* chhoti screen par button neeche wali line mein aa jayega */
+    margin-bottom: 16px;
+    /* form aur neeche wali list ke beech 16px gap */
+}
+
+.org-subject-input {
+    flex: 1;
+    /* button ki jagah chhodkar bachi chaudai input ko milti hai */
+    width: auto;
+    /* input.css wali 100% width ko override karta hai */
+    min-width: 180px;
+    /* input ko bahut chhota/patla hone se rokta hai */
+}
+
+.org-subject-submit {
+    flex-shrink: 0;
+    /* jagah kam hone par bhi button sikudne nahi deta */
+    white-space: nowrap;
+    /* "+ Add Subject" text ko ek hi line mein rakhta hai */
+}
+
+/* === ORGANISM 3: SubjectDashboard (Part 3) === */
+.org-subject-list {
+    display: grid;
+    /* cards ko rows aur columns grid mein lagata hai */
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    /* 260px jagah mile toh 2 column, warna 1 */
+    gap: 12px;
+    /* har card ke beech charon taraf 12px barabar gap */
+}
+
+.org-subject-actions {
+    display: flex;
+    /* teeno buttons ko ek line mein side-by-side rakhta hai */
+    align-items: center;
+    /* vertically beech mein align karta hai */
+    gap: 6px;
+    /* buttons ke beech 6px ki doori rakhta hai */
+    flex-wrap: wrap;
+    /* chhoti screen par buttons neeche wrap honge */
+    margin-top: 12px;
+    /* meta text aur buttons ke beech 12px gap */
+}
+
+.org-btn-sm {
+    padding: 5px 10px;
+    /* card ke andar fit hone wala compact button size */
+    font-size: 12px;
+    /* text size 12px (meta text ke barabar) */
+}
+
+.org-btn-delete {
+    margin-left: auto;
+    /* delete button ko right kinare par bhejta hai */
+}
+
+.org-subject-actions .atom-btn-outline:hover {
+    color: #ffffff;
+    /* hover par dark blue background par white text saaf dikhe */
+}
+
+.org-subject-actions .atom-btn:disabled {
+    opacity: 0.45;
+    /* disable hone par button halka faded dikhe */
+    cursor: not-allowed;
+    /* mouse le jane par "not allowed" icon */
+}
+
+.org-subject-empty {
+    text-align: center;
+    /* message ko box ke beech mein lata hai */
+    padding: 24px 16px;
+    /* andar upar-neeche 24px, left-right 16px space */
+    background: #f8fafc;
+    /* halka cool-grey tint lagata hai */
+    border: 1px dashed var(--border);
+    /* dashed (tooti hui) grey border */
+    border-radius: 10px;
+    /* konon ko 10px gol banata hai */
+    color: var(--text-muted);
+    /* halka grey text color */
+    font-size: 13px;
+}

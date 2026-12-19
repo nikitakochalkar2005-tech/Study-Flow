@@ -1,0 +1,64 @@
+/* === MOLECULE 2: Subject Progress === */
+.mol-subject-card {
+    /* Poore subject progress card ka bahari white box */
+    background: var(--card-bg);
+    /* Card ka background white rakhta hai (base.css se) */
+    border: 1px solid var(--border);
+    /* Charon taraf 1px halki grey border lagata hai */
+    border-radius: 10px;
+    /* Card ke charon konon ko 10px gol (rounded) banata hai */
+    padding: 14px 16px;
+    /* Card ke andar upar-neeche 14px aur left-right 16px space deta hai */
+    margin-bottom: 12px;
+    /* Do subject cards ke beech neeche 12px ka gap rakhta hai */
+}
+
+/* .mol-subject-card class yahan band hui */
+.mol-subject-header {
+    /* Upar wali row jisme subject ka naam aur % saath aayenge */
+    display: flex;
+    /*subject naam aur precentageko ek hi horizontal line meainrakhta hai */
+    justify-content: space-between;
+    /* naam ko left kinare par aur percentage ko right kinare par bhejta hai */
+    align-items: center;
+    /* dono ko vertically ek seedhi beech wali line mein align karta hai */
+    margin-bottom: 8px;
+    /* is upar wali row aur neeche wali progress bar ke beech 8px gap deta hai */
+}
+
+/* .mol-subject-header class yahan band hui */
+.mol-subject-name {
+    /*subject ke naam (jaise data structures) ka text style */
+    font-size: 15px;
+    /* naam ko task text se thoda  bada (15px) rakhta hai */
+    font-weight: 600;
+    /* text ko semi-bold banata hai  taaki subject turant highlight ho */
+    color: var(--text-main);
+    /*dark slate text color lagata hai (base.css se) */
+
+}
+
+/* .mol-subject-name class yahan band hui */
+.mol-subject-percent {
+    /* Right side mein dikhne wale percentage (jaise 75%) ka style */
+    font-size: 13px;
+    /*naam se thoda chhota aur neat size (13px) rakhta hai */
+    font-weight: 600;
+    /* bold rakhta hai taaki percentage ek nazar main saaf dikhe */
+    color: var(--primary);
+    /* them blur color deta hai  taaki blue progress bar se match kare */
+
+}
+
+/* .mol-subject-percent class yahan band hui */
+.mol-subject-meta {
+    font-size: 12px;
+    /* chhota secondary text size (12px) */
+    color: var(--text-muted);
+    /* halka gery color deta hai taaki main heading se zyada dhyan na khinche */
+    margin-top: 6px;
+    /* progress bar aur is text ke beech upar 6px ka gap deta hai */
+
+}
+
+/* .mol-subject-meta class yahan band hui */

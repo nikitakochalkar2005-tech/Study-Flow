@@ -1,0 +1,60 @@
+
+/* == LEVEL 1: ATOMS ===*/
+/* ATOM 1: PrimaryButton */
+.atom-btn {
+    /* Main button ke liye CSS class banayi */
+    background: var(--primary);
+    /* Button ka background color blue rakha */
+    color: #ffffff;
+    /* Text ka color pure white kiya */
+    border: none;
+    /* Default grey border hataya */
+    padding: 10px 16px;
+    /* Upar-neeche 10px aur left-right 16px space di */
+    border-radius: 8px;
+    /* Button ke konon ko 8px gol (round) kiya */
+    font-size: 14px;
+    /* Text ka size 14px set kiya */
+    font-weight: 600;
+    /* Text ko thoda mota (semi-bold) kiya */
+    cursor: pointer;
+    /* Mouse le jane par hand pointer icon dikhega */
+    transition: 0.2s;
+    /* Color change 0.2 second mein smoothly hoga */
+}
+
+/* .atom-btn class yahan band hui */
+
+.atom-btn:hover {
+    /* Mouse button ke upar aane par style */
+    background: var(--primary-hover);
+    /* Hover karne par color thoda dark blue hoga */
+}
+
+/* .atom-btn:hover yahan band hua */
+.atom-btn-outline {
+    /*Pause ya Cancel button ke liye class banayi */
+    background: transparent;
+    /* Button ka background transparent khali rakhna */
+    color: var(--primary);
+    /* Text ka color blue rakha */
+
+    border: 1.5px solid var(--primary);
+    /* Charon taraf 1.5px ki blue border lagayi */
+
+}
+
+/* .atom-btn-outline class yahan band hui */
+
+.atom-btn-danger {
+    background: #ef4444;
+    /* Background color alert red rakha */
+    padding: 6px 10px;
+    /* Chhote button ke liye kam padding di */
+    font-size: 12px ;
+    /* .atom-btn-danger class yahan band hui */
+
+}
+.atom-btn-danger:hover {
+    background: #dc2626;  /* Hover par dark blue ki jagah dark red dikhega */
+}

@@ -1,0 +1,23 @@
+/*=== ATOM 5: ProgressBar ===*/
+.atom-progress-track {
+    /* Progress bar ka bahari khali track (container) */
+    width: 100%;
+    /* Track ko card ki poori chaudai (full width) di */
+    height: 8px;
+    /* Bar ki motai (height) 8px set ki */
+    background: var(--border);
+    /* Khali hisse ko halka grey color diya */
+    border-radius: 99px;
+    /* Bar ke dono kinaron ko poori tarah gol kiya */
+    overflow: hidden;
+    /* Andar wali blue bar bahar na nikle isliye overflow chhupaya */
+
+}
+
+/* .atom-progress-track class yahan band hui */
+.atom-progress-fill{/* Progress bar ke andar bharne wala blue hissa */
+    height: 100%;/* Track ki poori unchai (8px) cover karega */
+    background: var(--primary);/* Bhare hue hisse ko theme blue color diya */
+    border-radius: 99px; /* Andar wali bar ke kinare bhi gol rakhe */
+    transition: width 0.3s ease; /* Percentage badalne par bar smoothly aage-peeche hogi */
+} /* .atom-progress-fill class yahan band hui */

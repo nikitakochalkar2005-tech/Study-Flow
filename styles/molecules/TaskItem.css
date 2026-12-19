@@ -1,0 +1,75 @@
+/* ===  MOLECULES 1 === */
+.mol-task-item {
+    display: flex;
+    /* left aur right hisse ko ek hi line mein rakhta hai */
+    justify-content: space-between;
+    /* left aur right hisse ke beech mein space deta hai */
+    align-items: center;
+    /* Card ke andar sabhi cheezon ko vertically center mein align karta hai */
+    gap: 12px;
+    /* Left aur right hisse ke beech kam se kam 12px ka gap rakhta hai */
+    padding: 12px 16px;
+    /* Card ke andar upar-neeche 12px aur left-right 16px space deta hai */
+    background: var(--card-bg);
+    /* Card ka background white rakhta hai (base.css variable se) */
+    border: 1px solid var(--border);
+    /* Charon taraf 1px moti halki grey border lagata hai */
+    border-radius: 10px;
+    /* Card ke corners ko thoda gol karta hai */
+    margin-bottom: 10px;
+    /* Ek task card aur dusre card ke beech neeche 10px gap deta hai */
+}
+
+/* .mol-task-item class yahan band hui */
+
+.mol-task-left {
+    /* Checkbox aur task ke naam ko saath rakhne wala group */
+    display: flex;
+    /* Checkbox aur text ko ek hi line mein side-by-side rakhta hai */
+    align-items: center;
+    /* Checkbox aur text ko vertically ek seedh mein lata hai */
+    gap: 10px;
+    /* Checkbox aur task text ke beech 10px ki doori rakhta hai */
+    flex: 1;
+    /* Card ki bachi hui poori chaudai is left hisse ko de deta hai */
+    min-width: 0;
+    /* Lamba task text aane par card se bahar nikalne ki jagah wrap hone deta hai */
+}
+
+/* .mol-task-left class yahan band hui */
+.mol-task-title {
+    /* Task ke naam wale text ka design */
+    font-size: 14px;
+    /* Text ka size saaf padhne layak (14px) rakhta hai */
+    font-weight: 500;
+    /* Text ko thoda mota (medium weight) rakhta hai */
+    color: var(--text-main);
+    /* Dark slate text color lagata hai (base.css variable se) */
+    cursor: pointer;
+    /* Mouse le jane par hand icon dikhata hai (clickable feel ke liye) */
+}
+
+/* .mol-task-title class yahan band hui */
+.mol-task-completed .mol-task-title {
+    /* Sirf us task title par lagega jiske card par completed class ho */
+    text-decoration: line-through;
+    /* Task ke naam ke beech se kaatne wali (strikethrough) line lagata hai */
+    color: var(--text-muted);
+    /* Text ka color dark se badal kar halka grey kar deta hai */
+}
+
+/* .mol-task-completed rule yahan band hua */
+
+.mol-task-right {
+    /* Priority badge aur Delete button ko saath rakhne wala group */
+    display: flex;
+    /* Badge aur Delete button ko ek hi line mein rakhta hai */
+    align-items: center;
+    /* Dono ko vertically beech mein align karta hai */
+    gap: 8px;
+    /* Badge aur Delete button ke beech 8px ka gap deta hai */
+    flex-shrink: 0;
+    /* Lamba task text aane par bhi badge aur button ko sikudne nahi deta */
+}
+
+/* .mol-task-right class yahan band hui */

@@ -1,0 +1,28 @@
+/* === BASE COLOR VARIABLES & RESET === */
+:root {                                    /* Poore app ke colors yahan store hain */
+  --primary: #4f46e5;                      /* Main blue theme color */
+  --primary-hover: #4338ca;                /* Hover karne par dark blue color */
+  --bg: #f8fafc;                           /* Page ka halka grey background */
+  --card-bg: #ffffff;                      /* Cards ka white background */
+  --text-main: #0f172a;                    /* Main text ka dark color */
+  --text-muted: #64748b;                   /* Halke grey text ka color */
+  --border: #e2e8f0;                       /* Borders ka halka grey color */
+  --high: #fee2e2;                         /* High priority badge ka light red bg */
+  --high-text: #b91c1c;                    /* High priority text ka dark red color */
+  --med: #fef3c7;                          /* Medium priority badge ka light yellow bg */
+  --med-text: #b45309;                     /* Medium priority text ka dark orange color */
+  --low: #dcfce7;                          /* Low priority badge ka light green bg */
+  --low-text: #15803d;                     /* Low priority text ka dark green color */
+}                                          /* :root block yahan band hua */
+
+* {                                        /* Page ke har element par reset rule lagaya */
+  box-sizing: border-box;                  /* Padding dene par box ka size nahi badhega */
+  margin: 0;                               /* Default bahari space zero ki */
+  padding: 0;                              /* Default andari space zero ki */
+  font-family: 'Segoe UI', sans-serif;     /* Clean aur modern font set kiya */
+}                                          /* Reset block yahan band hua */
+
+body {                                     /* Poori screen ki base styling */
+  background: var(--bg);                   /* Page ko halka grey background diya */
+  color: var(--text-main);                 /* Text ko dark slate color diya */
+}                                          /* body block yahan band hua */
