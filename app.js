@@ -1,6 +1,6 @@
 // 1. Storage keys aur default sample data
-const SUBJECTS_KEY = 'studyflow_subjects_v1';  // Subjects save karne ki key
-const TASKS_KEY = 'studyflow_tasks_v1';        // Tasks save karne ki key
+const SUBJECTS_KEY = 'studyflow_subjects_v1';
+const TASKS_KEY = 'studyflow_tasks_v1';
 
 const defaultSubjects = [
   { id: 1, name: 'Data Structures' },
@@ -18,7 +18,6 @@ const defaultTasks = [
   { id: 106, title: 'IT Act Case Study', subject: 'Cyber Law', priority: 'Medium', done: false }
 ];
 
-// Browser memory se saved data padhta hai (pehli baar default data dega)
 function loadData(key, fallback) {
   try {
     const raw = localStorage.getItem(key);
@@ -30,7 +29,6 @@ function loadData(key, fallback) {
   }
 }
 
-// Current subjects aur tasks ko browser memory mein save karta hai
 function saveData() {
   try {
     localStorage.setItem(SUBJECTS_KEY, JSON.stringify(subjects));
@@ -42,7 +40,7 @@ function saveData() {
 
 let subjects = loadData(SUBJECTS_KEY, defaultSubjects);
 let tasks = loadData(TASKS_KEY, defaultTasks);
-let currentFilter = 'all';                     // Active filter state ('all' | 'pending' | 'done')
+let currentFilter = 'all';
 
 // 2. HTML Elements
 const statTotal = document.getElementById('stat-total');
@@ -67,7 +65,136 @@ const filterButtons = document.querySelectorAll('.org-filter-btn');
 const taskList = document.getElementById('task-list');
 const emptyState = document.getElementById('empty-state');
 
-// 3. Helper functions
+const toastContainer = document.getElementById('toast-container');
+const confirmModal = document.getElementById('confirm-modal');
+const confirmTitle = document.getElementById('confirm-modal-title');
+const confirmMessage = document.getElementById('confirm-modal-message');
+const confirmCancelBtn = document.getElementById('confirm-modal-cancel');
+const confirmOkBtn = document.getElementById('confirm-modal-ok');
+
+// 3. Feedback Helpers (Toast + Undo + Accessible Confirm Modal)
+let activeToastTimer = null;
+let activeConfirmCleanup = null;
+
+function clearActiveToast() {
+  if (activeToastTimer !== null) {
+    clearTimeout(activeToastTimer);
+    activeToastTimer = null;
+  }
+  toastContainer.innerHTML = '';
+}
+
+function showToast(message, options = {}) {
+  const { type = 'info', duration = 3500, actionLabel = null, onAction = null } = options;
+  clearActiveToast();
+
+  const toast = document.createElement('div');
+  toast.className = `mol-toast mol-toast--${type}`;
+  toast.setAttribute('role', type === 'error' ? 'alert' : 'status');
+
+  const msgEl = document.createElement('span');
+  msgEl.className = 'mol-toast-message';
+  msgEl.textContent = message;
+  toast.appendChild(msgEl);
+
+  if (actionLabel && typeof onAction === 'function') {
+    const actionBtn = document.createElement('button');
+    actionBtn.type = 'button';
+    actionBtn.className = 'mol-toast-undo';
+    actionBtn.textContent = actionLabel;
+    let handled = false;
+    actionBtn.addEventListener('click', () => {
+      if (handled) return;
+      handled = true;
+      clearActiveToast();
+      onAction();
+    });
+    toast.appendChild(actionBtn);
+  }
+
+  const closeBtn = document.createElement('button');
+  closeBtn.type = 'button';
+  closeBtn.className = 'mol-toast-close';
+  closeBtn.setAttribute('aria-label', 'Close notification');
+  closeBtn.textContent = '×';
+  closeBtn.addEventListener('click', clearActiveToast);
+  toast.appendChild(closeBtn);
+
+  const timerBar = document.createElement('div');
+  timerBar.className = 'mol-toast-timer';
+  timerBar.style.animationDuration = `${duration}ms`;
+  toast.appendChild(timerBar);
+
+  toastContainer.appendChild(toast);
+  activeToastTimer = setTimeout(clearActiveToast, duration);
+}
+
+function showConfirm({ title, message, confirmText = 'Delete' }) {
+  if (activeConfirmCleanup) {
+    activeConfirmCleanup(false);
+  }
+
+  return new Promise((resolve) => {
+    const lastFocused = document.activeElement;
+    confirmTitle.textContent = title;
+    confirmMessage.textContent = message;
+    confirmOkBtn.textContent = confirmText;
+    confirmModal.hidden = false;
+    confirmCancelBtn.focus();
+
+    function close(result) {
+      confirmModal.hidden = true;
+      confirmCancelBtn.removeEventListener('click', onCancel);
+      confirmOkBtn.removeEventListener('click', onOk);
+      confirmModal.removeEventListener('click', onBackdropClick);
+      document.removeEventListener('keydown', onKeyDown);
+      activeConfirmCleanup = null;
+      if (lastFocused && typeof lastFocused.focus === 'function' && document.body.contains(lastFocused)) {
+        lastFocused.focus();
+      }
+      resolve(result);
+    }
+
+    function onCancel() {
+      close(false);
+    }
+
+    function onOk() {
+      close(true);
+    }
+
+    function onBackdropClick(e) {
+      if (e.target === confirmModal) close(false);
+    }
+
+    function onKeyDown(e) {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        close(false);
+        return;
+      }
+      if (e.key === 'Tab') {
+        const focusables = [confirmCancelBtn, confirmOkBtn];
+        const currentIndex = focusables.indexOf(document.activeElement);
+        if (e.shiftKey && currentIndex <= 0) {
+          e.preventDefault();
+          confirmOkBtn.focus();
+        } else if (!e.shiftKey && currentIndex === focusables.length - 1) {
+          e.preventDefault();
+          confirmCancelBtn.focus();
+        }
+      }
+    }
+
+    activeConfirmCleanup = close;
+    confirmCancelBtn.addEventListener('click', onCancel);
+    confirmOkBtn.addEventListener('click', onOk);
+    confirmModal.addEventListener('click', onBackdropClick);
+    document.addEventListener('keydown', onKeyDown);
+  });
+}
+
+// 4. Utility Helpers
 function calcPercent(done, total) {
   if (total === 0) return 0;
   return Math.round((done / total) * 100);
@@ -79,7 +206,7 @@ function getBadgeClass(priority) {
   return 'badge-low';
 }
 
-// 4. Header stats update (saare tasks count karta hai)
+// 5. Render Functions
 function renderHeaderStats() {
   const total = tasks.length;
   const done = tasks.filter((t) => t.done).length;
@@ -90,7 +217,6 @@ function renderHeaderStats() {
   statPending.textContent = pending;
 }
 
-// 5. Add Task form ka subject dropdown subjects list se auto-sync karta hai
 function renderSubjectOptions() {
   const prevSelected = subjectSelect.value;
   subjectSelect.innerHTML = '';
@@ -120,7 +246,6 @@ function renderSubjectOptions() {
   }
 }
 
-// 6. SubjectDashboard render (progress TaskBoard ke tasks se auto-calculate hota hai)
 function renderSubjects() {
   subjectList.innerHTML = '';
 
@@ -176,14 +301,54 @@ function renderSubjects() {
     deleteBtn.type = 'button';
     deleteBtn.className = 'atom-btn atom-btn-danger org-btn-sm org-btn-delete';
     deleteBtn.textContent = 'Delete';
-    deleteBtn.addEventListener('click', () => {
-      if (totalCount > 0) {
-        const ok = confirm(`"${subject.name}" aur iske ${totalCount} ${taskWord} delete karein?`);
+    deleteBtn.addEventListener('click', async () => {
+      const currentTasks = tasks.filter((t) => t.subject === subject.name);
+      const countNow = currentTasks.length;
+      const wordNow = countNow === 1 ? 'task' : 'tasks';
+
+      if (countNow > 0) {
+        const ok = await showConfirm({
+          title: `Delete "${subject.name}"?`,
+          message: `This will remove "${subject.name}" and its ${countNow} linked ${wordNow}. You can undo this for 5 seconds.`,
+          confirmText: 'Delete Subject'
+        });
         if (!ok) return;
       }
-      subjects = subjects.filter((s) => s.id !== subject.id);
-      tasks = tasks.filter((t) => t.subject !== subject.name);
+
+      const subjectIndex = subjects.findIndex((s) => s.id === subject.id);
+      if (subjectIndex === -1) return;
+
+      const [removedSubject] = subjects.splice(subjectIndex, 1);
+      const removedTasks = tasks
+        .map((t, idx) => ({ task: t, idx }))
+        .filter((entry) => entry.task.subject === removedSubject.name);
+      tasks = tasks.filter((t) => t.subject !== removedSubject.name);
       renderAll();
+
+      const msg = removedTasks.length > 0
+        ? `Deleted "${removedSubject.name}" & ${removedTasks.length} ${removedTasks.length === 1 ? 'task' : 'tasks'}`
+        : `Deleted "${removedSubject.name}"`;
+
+      showToast(msg, {
+        type: 'info',
+        duration: 5000,
+        actionLabel: 'Undo',
+        onAction: () => {
+          const subjectExists = subjects.some(
+            (s) => s.name.toLowerCase() === removedSubject.name.toLowerCase()
+          );
+          if (!subjectExists) {
+            subjects.splice(Math.min(subjectIndex, subjects.length), 0, removedSubject);
+          }
+          removedTasks.forEach(({ task: restoredTask, idx }) => {
+            if (!tasks.some((t) => t.id === restoredTask.id)) {
+              tasks.splice(Math.min(idx, tasks.length), 0, restoredTask);
+            }
+          });
+          renderAll();
+          showToast(`Restored "${removedSubject.name}"`, { type: 'success', duration: 2500 });
+        }
+      });
     });
 
     actions.appendChild(deleteBtn);
@@ -192,7 +357,6 @@ function renderSubjects() {
   });
 }
 
-// 7. TaskBoard render
 function renderTasks() {
   taskList.innerHTML = '';
 
@@ -242,8 +406,23 @@ function renderTasks() {
     deleteBtn.className = 'atom-btn atom-btn-danger';
     deleteBtn.textContent = 'Delete';
     deleteBtn.addEventListener('click', () => {
-      tasks = tasks.filter((t) => t.id !== task.id);
+      const taskIndex = tasks.findIndex((t) => t.id === task.id);
+      if (taskIndex === -1) return;
+      const [removedTask] = tasks.splice(taskIndex, 1);
       renderAll();
+
+      showToast(`Deleted "${removedTask.title}"`, {
+        type: 'info',
+        duration: 5000,
+        actionLabel: 'Undo',
+        onAction: () => {
+          if (!tasks.some((t) => t.id === removedTask.id)) {
+            tasks.splice(Math.min(taskIndex, tasks.length), 0, removedTask);
+            renderAll();
+          }
+          showToast(`Restored "${removedTask.title}"`, { type: 'success', duration: 2500 });
+        }
+      });
     });
 
     right.append(badge, deleteBtn);
@@ -252,7 +431,6 @@ function renderTasks() {
   });
 }
 
-// 8. Ek master render function (har change par auto-save + UI update)
 function renderAll() {
   saveData();
   renderHeaderStats();
@@ -261,15 +439,20 @@ function renderAll() {
   renderTasks();
 }
 
-// 9. Events
+// 6. Events
 addSubjectForm.addEventListener('submit', (e) => {
   e.preventDefault();
   const name = subjectInput.value.trim();
-  if (!name) return;
+  if (!name) {
+    showToast('Please enter a subject name.', { type: 'error', duration: 3000 });
+    subjectInput.focus();
+    return;
+  }
 
   const exists = subjects.some((s) => s.name.toLowerCase() === name.toLowerCase());
   if (exists) {
-    alert('Yeh subject pehle se added hai!');
+    showToast(`"${name}" is already in your subjects.`, { type: 'error', duration: 3500 });
+    subjectInput.select();
     return;
   }
 
@@ -277,13 +460,23 @@ addSubjectForm.addEventListener('submit', (e) => {
   subjectInput.value = '';
   renderAll();
   subjectSelect.value = name;
+  showToast(`Added subject "${name}"`, { type: 'success', duration: 2500 });
 });
 
 taskForm.addEventListener('submit', (e) => {
   e.preventDefault();
   const title = taskInput.value.trim();
   const subject = subjectSelect.value;
-  if (!title || !subject) return;
+  if (!subject) {
+    showToast('Add a subject first before adding tasks.', { type: 'error', duration: 3000 });
+    subjectInput.focus();
+    return;
+  }
+  if (!title) {
+    showToast('Please enter a task name.', { type: 'error', duration: 3000 });
+    taskInput.focus();
+    return;
+  }
 
   tasks.push({
     id: Date.now(),
@@ -295,6 +488,7 @@ taskForm.addEventListener('submit', (e) => {
 
   taskInput.value = '';
   renderAll();
+  showToast(`Added task "${title}"`, { type: 'success', duration: 2500 });
 });
 
 filterButtons.forEach((btn) => {

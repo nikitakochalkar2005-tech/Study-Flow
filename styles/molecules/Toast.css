@@ -1,0 +1,140 @@
+/* === MOLECULE 4: Toast Notification === */
+.mol-toast-container {
+    position: fixed;
+    right: 24px;
+    bottom: 24px;
+    z-index: 1000;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    max-width: min(380px, calc(100vw - 32px));
+    pointer-events: none;
+}
+
+.mol-toast {
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: var(--card-bg);
+    color: var(--text-main);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--primary);
+    border-radius: 10px;
+    padding: 12px 14px 15px;
+    box-shadow: 0 12px 28px rgba(15, 23, 42, 0.14);
+    font-size: 13px;
+    line-height: 1.4;
+    pointer-events: auto;
+    animation: mol-toast-in 0.2s ease-out;
+}
+
+.mol-toast--success {
+    border-left-color: #16a34a;
+}
+
+.mol-toast--error {
+    border-left-color: #ef4444;
+}
+
+.mol-toast-message {
+    flex: 1;
+    min-width: 0;
+    word-break: break-word;
+}
+
+.mol-toast-undo {
+    background: transparent;
+    color: var(--primary);
+    border: 1px solid var(--primary);
+    border-radius: 6px;
+    padding: 4px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+
+.mol-toast-undo:hover {
+    background: var(--primary);
+    color: #ffffff;
+}
+
+.mol-toast-undo:focus-visible,
+.mol-toast-close:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+}
+
+.mol-toast-close {
+    background: transparent;
+    color: var(--text-muted);
+    border: none;
+    font-size: 18px;
+    line-height: 1;
+    padding: 2px 4px;
+    cursor: pointer;
+    flex-shrink: 0;
+    border-radius: 4px;
+}
+
+.mol-toast-close:hover {
+    color: var(--text-main);
+    background: var(--bg);
+}
+
+.mol-toast-timer {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    height: 3px;
+    width: 100%;
+    background: var(--primary);
+    transform-origin: left;
+    animation: mol-toast-shrink 3.5s linear forwards;
+}
+
+.mol-toast--success .mol-toast-timer {
+    background: #16a34a;
+}
+
+.mol-toast--error .mol-toast-timer {
+    background: #ef4444;
+}
+
+@keyframes mol-toast-in {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes mol-toast-shrink {
+    from {
+        transform: scaleX(1);
+    }
+    to {
+        transform: scaleX(0);
+    }
+}
+
+@media (max-width: 600px) {
+    .mol-toast-container {
+        left: 16px;
+        right: 16px;
+        bottom: 16px;
+        max-width: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .mol-toast {
+        animation: none;
+    }
+}
