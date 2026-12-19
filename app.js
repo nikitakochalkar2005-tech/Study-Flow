@@ -501,3 +501,54 @@ filterButtons.forEach((btn) => {
 });
 
 renderAll();
+// 7. Theme Toggle (Light / Dark + OS preference + localStorage)
+const THEME_KEY = 'studyflow_theme_v1';
+const themeToggleBtn = document.getElementById('theme-toggle');
+
+function getActiveTheme() {
+  const current = document.documentElement.dataset.theme;
+  if (current === 'dark' || current === 'light') return current;
+  return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
+    ? 'dark'
+    : 'light';
+}
+
+function applyTheme(theme) {
+  const isDark = theme === 'dark';
+  document.documentElement.dataset.theme = theme;
+  if (themeToggleBtn) {
+    themeToggleBtn.setAttribute('aria-pressed', String(isDark));
+    themeToggleBtn.setAttribute('aria-label', isDark ? 'Switch to light mode' : 'Switch to dark mode');
+    themeToggleBtn.setAttribute('title', isDark ? 'Switch to light mode' : 'Switch to dark mode');
+  }
+}
+
+if (themeToggleBtn) {
+  applyTheme(getActiveTheme());
+  themeToggleBtn.addEventListener('click', () => {
+    const nextTheme = getActiveTheme() === 'dark' ? 'light' : 'dark';
+    applyTheme(nextTheme);
+    try {
+      localStorage.setItem(THEME_KEY, nextTheme);
+    } catch (err) {
+      console.warn('Theme save nahi hua:', err);
+    }
+  });
+}
+
+// OS theme change tabhi follow hoga jab user ne manual choice save na ki ho
+if (window.matchMedia) {
+  const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+  const onSystemThemeChange = (e) => {
+    try {
+      if (localStorage.getItem(THEME_KEY) === null) {
+        applyTheme(e.matches ? 'dark' : 'light');
+      }
+    } catch (err) {
+      applyTheme(e.matches ? 'dark' : 'light');
+    }
+  };
+  if (typeof mediaQuery.addEventListener === 'function') {
+    mediaQuery.addEventListener('change', onSystemThemeChange);
+  }
+}

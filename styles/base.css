@@ -1,28 +1,117 @@
 /* === BASE COLOR VARIABLES & RESET === */
-:root {                                    /* Poore app ke colors yahan store hain */
-  --primary: #4f46e5;                      /* Main blue theme color */
-  --primary-hover: #4338ca;                /* Hover karne par dark blue color */
-  --bg: #f8fafc;                           /* Page ka halka grey background */
-  --card-bg: #ffffff;                      /* Cards ka white background */
-  --text-main: #0f172a;                    /* Main text ka dark color */
-  --text-muted: #64748b;                   /* Halke grey text ka color */
-  --border: #e2e8f0;                       /* Borders ka halka grey color */
-  --high: #fee2e2;                         /* High priority badge ka light red bg */
-  --high-text: #b91c1c;                    /* High priority text ka dark red color */
-  --med: #fef3c7;                          /* Medium priority badge ka light yellow bg */
-  --med-text: #b45309;                     /* Medium priority text ka dark orange color */
-  --low: #dcfce7;                          /* Low priority badge ka light green bg */
-  --low-text: #15803d;                     /* Low priority text ka dark green color */
-}                                          /* :root block yahan band hua */
+:root {
+  color-scheme: light;
+  --primary: #4f46e5;
+  --primary-hover: #4338ca;
+  --bg: #f8fafc;
+  --card-bg: #ffffff;
+  --surface-subtle: #f8fafc;
+  --text-main: #0f172a;
+  --text-muted: #64748b;
+  --border: #e2e8f0;
+  --high: #fee2e2;
+  --high-text: #b91c1c;
+  --med: #fef3c7;
+  --med-text: #b45309;
+  --low: #dcfce7;
+  --low-text: #15803d;
+}
 
-* {                                        /* Page ke har element par reset rule lagaya */
-  box-sizing: border-box;                  /* Padding dene par box ka size nahi badhega */
-  margin: 0;                               /* Default bahari space zero ki */
-  padding: 0;                              /* Default andari space zero ki */
-  font-family: 'Segoe UI', sans-serif;     /* Clean aur modern font set kiya */
-}                                          /* Reset block yahan band hua */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --primary: #6366f1;
+  --primary-hover: #4f46e5;
+  --bg: #0b1120;
+  --card-bg: #111827;
+  --surface-subtle: #1e293b;
+  --text-main: #f1f5f9;
+  --text-muted: #94a3b8;
+  --border: #334155;
+  --high: rgba(239, 68, 68, 0.2);
+  --high-text: #fca5a5;
+  --med: rgba(245, 158, 11, 0.2);
+  --med-text: #fcd34d;
+  --low: rgba(34, 197, 94, 0.2);
+  --low-text: #86efac;
+}
 
-body {                                     /* Poori screen ki base styling */
-  background: var(--bg);                   /* Page ko halka grey background diya */
-  color: var(--text-main);                 /* Text ko dark slate color diya */
-}                                          /* body block yahan band hua */
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  font-family: 'Segoe UI', sans-serif;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text-main);
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+/* Dark overrides for hardcoded light surfaces & contrast */
+:root[data-theme="dark"] .org-stat-pill,
+:root[data-theme="dark"] .org-overall-progress,
+:root[data-theme="dark"] .org-subject-empty,
+:root[data-theme="dark"] .org-filter-btn:not(.active),
+:root[data-theme="dark"] .org-empty-state {
+  background: var(--surface-subtle);
+}
+
+:root[data-theme="dark"] .org-filter-btn:not(.active):hover {
+  border-color: var(--primary);
+  color: #a5b4fc;
+}
+
+:root[data-theme="dark"] .atom-input {
+  background: var(--surface-subtle);
+  color: var(--text-main);
+  border-color: var(--border);
+}
+
+:root[data-theme="dark"] .atom-input::placeholder {
+  color: var(--text-muted);
+}
+
+:root[data-theme="dark"] .org-stat-value,
+:root[data-theme="dark"] .org-overall-percent,
+:root[data-theme="dark"] .mol-subject-percent,
+:root[data-theme="dark"] .mol-toast-undo {
+  color: #a5b4fc;
+}
+
+:root[data-theme="dark"] .atom-btn-outline {
+  color: #a5b4fc;
+  border-color: #818cf8;
+}
+
+:root[data-theme="dark"] .atom-btn.org-modal-cancel:hover {
+  background: var(--surface-subtle);
+  color: #c7d2fe;
+}
+
+:root[data-theme="dark"] .mol-toast-undo {
+  border-color: #818cf8;
+}
+
+:root[data-theme="dark"] .mol-toast-undo:hover {
+  background: var(--primary);
+  color: #ffffff;
+}
+
+:root[data-theme="dark"] .mol-toast {
+  box-shadow: 0 12px 28px rgba(2, 6, 23, 0.55);
+}
+
+:root[data-theme="dark"] .org-modal-backdrop {
+  background: rgba(2, 6, 23, 0.72);
+}
+
+:root[data-theme="dark"] .org-modal-card {
+  box-shadow: 0 20px 45px rgba(2, 6, 23, 0.65);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body {
+    transition: none;
+  }
+}

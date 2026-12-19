@@ -1,10 +1,22 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>StudyFlow - Student Study Planner</title>
+
+  <!-- Anti-flash theme initializer -->
+  <script>
+    (function () {
+      try {
+        const saved = localStorage.getItem('studyflow_theme_v1');
+        const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        document.documentElement.dataset.theme = saved || (prefersDark ? 'dark' : 'light');
+      } catch (err) {
+        document.documentElement.dataset.theme = 'light';
+      }
+    })();
+  </script>
 
   <!-- Base -->
   <link rel="stylesheet" href="styles/base.css" />
@@ -15,6 +27,7 @@
   <link rel="stylesheet" href="styles/atoms/badge.css" />
   <link rel="stylesheet" href="styles/atoms/StatusCheckbox.css" />
   <link rel="stylesheet" href="styles/atoms/ProgressBar.css" />
+  <link rel="stylesheet" href="styles/atoms/ThemeToggle.css" />
 
   <!-- Level 2: Molecules -->
   <link rel="stylesheet" href="styles/molecules/TaskItem.css" />
@@ -27,11 +40,10 @@
   <link rel="stylesheet" href="styles/organisms/TaskBoard.css" />
   <link rel="stylesheet" href="styles/organisms/SubjectDashboard.css" />
   <link rel="stylesheet" href="styles/organisms/ConfirmModal.css" />
-  <link rel="stylesheet" href="styles/organisms/ConfirmModal.css" />
+
   <!-- Level 4: Template -->
   <link rel="stylesheet" href="styles/templates/DashboardLayout.css" />
 </head>
-
 <body>
 
   <div class="tpl-app">
@@ -59,6 +71,29 @@
           <span id="stat-pending" class="org-stat-value">0</span>
           <span class="org-stat-label">Pending</span>
         </div>
+        <button
+          type="button"
+          id="theme-toggle"
+          class="atom-theme-toggle"
+          aria-label="Switch to dark mode"
+          aria-pressed="false"
+          title="Switch to dark mode"
+        >
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79z" />
+          </svg>
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="5" />
+            <line x1="12" y1="1" x2="12" y2="3" />
+            <line x1="12" y1="21" x2="12" y2="23" />
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64" />
+            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78" />
+            <line x1="1" y1="12" x2="3" y2="12" />
+            <line x1="21" y1="12" x2="23" y2="12" />
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36" />
+            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22" />
+          </svg>
+        </button>
       </div>
     </header>
 
@@ -83,8 +118,12 @@
         </div>
 
         <form id="add-subject-form" class="org-add-subject-form">
-          <input type="text" id="subject-name-input" class="atom-input org-subject-input"
-            placeholder="Enter subject name (e.g., Operating Systems)..." />
+          <input
+            type="text"
+            id="subject-name-input"
+            class="atom-input org-subject-input"
+            placeholder="Enter subject name (e.g., Operating Systems)..."
+          />
           <button type="submit" class="atom-btn org-subject-submit">+ Add Subject</button>
         </form>
 
@@ -104,8 +143,12 @@
 
         <form id="task-form" class="mol-task-form">
           <div class="mol-form-title">Add New Task</div>
-          <input type="text" id="task-title-input" class="atom-input"
-            placeholder="Enter task name (e.g., Unit 3 Notes)..." />
+          <input
+            type="text"
+            id="task-title-input"
+            class="atom-input"
+            placeholder="Enter task name (e.g., Unit 3 Notes)..."
+          />
           <div class="mol-form-row">
             <select id="task-subject-select" class="atom-input mol-form-select"></select>
             <select id="task-priority-select" class="atom-input mol-form-select">
@@ -137,8 +180,15 @@
   <div id="toast-container" class="mol-toast-container" aria-live="polite" aria-atomic="true"></div>
 
   <!-- ORGANISM 4: Custom Confirm Modal -->
-  <div id="confirm-modal" class="org-modal-backdrop" role="dialog" aria-modal="true"
-    aria-labelledby="confirm-modal-title" aria-describedby="confirm-modal-message" hidden>
+  <div
+    id="confirm-modal"
+    class="org-modal-backdrop"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="confirm-modal-title"
+    aria-describedby="confirm-modal-message"
+    hidden
+  >
     <div class="org-modal-card">
       <h3 id="confirm-modal-title" class="org-modal-title">Confirm Action</h3>
       <p id="confirm-modal-message" class="org-modal-message"></p>
@@ -156,5 +206,4 @@
   <script src="app.js"></script>
 
 </body>
-
 </html>

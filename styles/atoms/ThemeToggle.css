@@ -1,0 +1,49 @@
+/* === ATOM 6: Theme Toggle Button === */
+.atom-theme-toggle {
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text-main);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.15s ease;
+}
+
+.atom-theme-toggle:hover {
+    border-color: var(--primary);
+    color: var(--primary);
+}
+
+.atom-theme-toggle:active {
+    transform: scale(0.95);
+}
+
+.atom-theme-toggle:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+}
+
+.atom-theme-toggle svg {
+    width: 18px;
+    height: 18px;
+    display: block;
+}
+
+.atom-theme-toggle .icon-sun {
+    display: none;
+}
+
+:root[data-theme="dark"] .atom-theme-toggle .icon-moon {
+    display: none;
+}
+
+:root[data-theme="dark"] .atom-theme-toggle .icon-sun {
+    display: block;
+    color: #fcd34d;
+}
