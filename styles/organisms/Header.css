@@ -149,3 +149,125 @@
     margin-top: 2px;
     /* Number aur label ke beech 2px ka chhota gap deta hai */
 }
+/* === HEADER PART 3: Settings Dropdown Menu (Backup Actions) === */
+.org-settings-wrap {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+}
+
+.org-settings-btn {
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text-main);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.15s ease;
+}
+
+.org-settings-btn:hover,
+.org-settings-btn[aria-expanded="true"] {
+    border-color: var(--primary);
+    color: var(--primary);
+}
+
+.org-settings-btn:active {
+    transform: scale(0.95);
+}
+
+.org-settings-btn:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+}
+
+.org-settings-btn svg {
+    width: 18px;
+    height: 18px;
+    display: block;
+}
+
+.org-settings-menu {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    z-index: 900;
+    width: 224px;
+    max-width: calc(100vw - 32px);
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px;
+    box-shadow: 0 12px 28px rgba(15, 23, 42, 0.16);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.org-settings-menu[hidden] {
+    display: none;
+}
+
+.org-settings-heading {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    padding: 2px 8px 4px;
+}
+
+.org-settings-item {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--text-main);
+    font-size: 13px;
+    font-weight: 500;
+    text-align: left;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+
+.org-settings-item:hover {
+    background: var(--surface-subtle);
+    color: var(--primary);
+}
+
+.org-settings-item:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: -2px;
+}
+
+.org-settings-item svg {
+    width: 15px;
+    height: 15px;
+    flex-shrink: 0;
+}
+
+.org-settings-note {
+    margin-top: 4px;
+    padding: 6px 8px 2px;
+    border-top: 1px solid var(--border);
+    font-size: 11px;
+    color: var(--text-muted);
+}
+
+:root[data-theme="dark"] .org-settings-menu {
+    box-shadow: 0 14px 32px rgba(2, 6, 23, 0.65);
+}
+
+:root[data-theme="dark"] .org-settings-item:hover {
+    color: #a5b4fc;
+}

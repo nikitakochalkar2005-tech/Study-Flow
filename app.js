@@ -986,3 +986,236 @@ if (window.matchMedia) {
 
 syncSearchClearVisibility();
 renderAll();
+
+// 8. Export / Import JSON Backup (validation + confirm + 5s undo)
+const MAX_IMPORT_BYTES = 2 * 1024 * 1024;
+const exportBtn = document.getElementById('export-btn');
+const importBtn = document.getElementById('import-btn');
+const importFileInput = document.getElementById('import-file-input');
+
+function handleExportBackup() {
+  const payload = {
+    app: 'StudyFlow',
+    schemaVersion: CURRENT_SCHEMA_VERSION,
+    exportedAt: new Date().toISOString(),
+    theme: getActiveTheme(),
+    subjects: subjects,
+    tasks: tasks
+  };
+
+  const json = JSON.stringify(payload, null, 2);
+  const blob = new Blob([json], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const filename = `studyflow-backup-${getOffsetDateIso(0)}.json`;
+
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  setTimeout(() => URL.revokeObjectURL(url), 100);
+
+  const sWord = subjects.length === 1 ? 'subject' : 'subjects';
+  const tWord = tasks.length === 1 ? 'task' : 'tasks';
+  showToast(`Exported ${subjects.length} ${sWord} & ${tasks.length} ${tWord}`, {
+    type: 'success',
+    duration: 3000
+  });
+}
+
+function validateBackupPayload(data) {
+  if (!data || typeof data !== 'object' || Array.isArray(data)) {
+    return { ok: false, error: 'Invalid backup file format.' };
+  }
+  if (data.app !== undefined && data.app !== 'StudyFlow') {
+    return { ok: false, error: 'This JSON file is not a StudyFlow backup.' };
+  }
+  if (!Array.isArray(data.subjects) || !Array.isArray(data.tasks)) {
+    return { ok: false, error: 'Backup must contain subjects and tasks arrays.' };
+  }
+
+  const seenSubjectNames = new Set();
+  const seenSubjectIds = new Set();
+  const nextSubjects = [];
+  let nextIdSeed = Date.now();
+
+  data.subjects.forEach((raw) => {
+    if (!raw || typeof raw !== 'object' || typeof raw.name !== 'string') return;
+    const cleanName = raw.name.trim();
+    if (!cleanName) return;
+    const lower = cleanName.toLowerCase();
+    if (seenSubjectNames.has(lower)) return;
+    seenSubjectNames.add(lower);
+
+    let id = raw.id;
+    if (id == null || (typeof id !== 'number' && typeof id !== 'string') || seenSubjectIds.has(String(id))) {
+      id = nextIdSeed++;
+    }
+    seenSubjectIds.add(String(id));
+    nextSubjects.push({ id, name: cleanName });
+  });
+
+  if (data.subjects.length > 0 && nextSubjects.length === 0) {
+    return { ok: false, error: 'Backup contains no valid subjects.' };
+  }
+
+  const seenTaskIds = new Set();
+  const nextTasks = [];
+  const canonicalSubjectMap = new Map(
+    nextSubjects.map((s) => [s.name.toLowerCase(), s.name])
+  );
+
+  data.tasks.forEach((raw) => {
+    if (!raw || typeof raw !== 'object' || typeof raw.title !== 'string') return;
+    const normalized = normalizeTask(raw);
+    if (!normalized.title) return;
+
+    const rawSubj = normalized.subject.trim();
+    if (!rawSubj) return;
+    const subjLower = rawSubj.toLowerCase();
+    if (!canonicalSubjectMap.has(subjLower)) {
+      const autoId = nextIdSeed++;
+      seenSubjectIds.add(String(autoId));
+      seenSubjectNames.add(subjLower);
+      canonicalSubjectMap.set(subjLower, rawSubj);
+      nextSubjects.push({ id: autoId, name: rawSubj });
+    }
+    normalized.subject = canonicalSubjectMap.get(subjLower);
+
+    if (seenTaskIds.has(String(normalized.id))) {
+      normalized.id = nextIdSeed++;
+    }
+    seenTaskIds.add(String(normalized.id));
+    nextTasks.push(normalized);
+  });
+
+  if (data.tasks.length > 0 && nextTasks.length === 0) {
+    return { ok: false, error: 'Backup contains no valid tasks.' };
+  }
+
+  return { ok: true, subjects: nextSubjects, tasks: nextTasks };
+}
+
+async function handleImportFile(file) {
+  if (!file) return;
+  if (file.size > MAX_IMPORT_BYTES) {
+    showToast('File too large (max 2 MB JSON backup).', { type: 'error', duration: 3500 });
+    return;
+  }
+
+  let parsed;
+  try {
+    const text = await file.text();
+    parsed = JSON.parse(text);
+  } catch (err) {
+    showToast('Could not read JSON. File may be corrupted.', { type: 'error', duration: 3500 });
+    return;
+  }
+
+  const result = validateBackupPayload(parsed);
+  if (!result.ok) {
+    showToast(result.error, { type: 'error', duration: 4000 });
+    return;
+  }
+
+  const sWord = result.subjects.length === 1 ? 'subject' : 'subjects';
+  const tWord = result.tasks.length === 1 ? 'task' : 'tasks';
+  const ok = await showConfirm({
+    title: 'Restore Backup?',
+    message: `Replace current ${subjects.length} subjects & ${tasks.length} tasks with ${result.subjects.length} ${sWord} & ${result.tasks.length} ${tWord} from "${file.name}"? You can undo for 5 seconds.`,
+    confirmText: 'Replace & Restore'
+  });
+  if (!ok) return;
+
+  const prevSubjects = subjects.map((s) => ({ ...s }));
+  const prevTasks = tasks.map((t) => ({ ...t }));
+
+  subjects = result.subjects;
+  tasks = result.tasks;
+  editingTaskId = null;
+  currentSubjectFilter = '';
+  renderAll();
+
+  showToast(`Restored ${subjects.length} ${sWord} & ${tasks.length} ${tWord}`, {
+    type: 'info',
+    duration: 5000,
+    actionLabel: 'Undo',
+    onAction: () => {
+      subjects = prevSubjects;
+      tasks = prevTasks;
+      editingTaskId = null;
+      currentSubjectFilter = '';
+      renderAll();
+      showToast('Reverted to previous data.', { type: 'success', duration: 2500 });
+    }
+  });
+}
+
+if (exportBtn) {
+  exportBtn.addEventListener('click', handleExportBackup);
+}
+
+if (importBtn && importFileInput) {
+  importBtn.addEventListener('click', () => importFileInput.click());
+  importFileInput.addEventListener('change', async () => {
+    const file = importFileInput.files && importFileInput.files[0];
+    try {
+      await handleImportFile(file);
+    } finally {
+      importFileInput.value = '';
+    }
+  });
+}
+
+// 9. Settings Dropdown Menu (hosts Export / Import JSON outside main UI)
+const settingsBtn = document.getElementById('settings-btn');
+const settingsMenu = document.getElementById('settings-menu');
+const settingsWrap = settingsBtn ? settingsBtn.closest('.org-settings-wrap') : null;
+
+function closeSettingsMenu(returnFocus = false) {
+  if (!settingsBtn || !settingsMenu || settingsMenu.hidden) return;
+  settingsMenu.hidden = true;
+  settingsBtn.setAttribute('aria-expanded', 'false');
+  if (returnFocus) settingsBtn.focus();
+}
+
+function openSettingsMenu(focusFirstItem = false) {
+  if (!settingsBtn || !settingsMenu) return;
+  settingsMenu.hidden = false;
+  settingsBtn.setAttribute('aria-expanded', 'true');
+  if (focusFirstItem) {
+    const firstItem = settingsMenu.querySelector('.org-settings-item');
+    if (firstItem) firstItem.focus();
+  }
+}
+
+if (settingsBtn && settingsMenu) {
+  settingsBtn.addEventListener('click', (e) => {
+    if (settingsMenu.hidden) {
+      openSettingsMenu(e.detail === 0);
+    } else {
+      closeSettingsMenu(false);
+    }
+  });
+
+  document.addEventListener('click', (e) => {
+    if (!settingsMenu.hidden && settingsWrap && !settingsWrap.contains(e.target)) {
+      closeSettingsMenu(false);
+    }
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !settingsMenu.hidden && (!confirmModal || confirmModal.hidden)) {
+      e.preventDefault();
+      closeSettingsMenu(true);
+    }
+  });
+
+  if (exportBtn) {
+    exportBtn.addEventListener('click', () => closeSettingsMenu(false));
+  }
+  if (importBtn) {
+    importBtn.addEventListener('click', () => closeSettingsMenu(false));
+  }
+}
