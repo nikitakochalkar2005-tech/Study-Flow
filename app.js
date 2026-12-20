@@ -1447,6 +1447,11 @@ function handleTimerComplete() {
     const nextCount = loadTodaySessions() + 1;
     saveTodaySessions(nextCount);
     renderTimerSessions();
+    if (typeof recordCompletedFocusSession === 'function') {
+      const sessionMins = Math.max(1, Math.round(timerTotalMs / 60000));
+      const sessionLabel = selectedOpt && selectedOpt.value ? selectedOpt.textContent : 'General study session';
+      recordCompletedFocusSession(sessionMins, sessionLabel, timerMode);
+    }
     if (typeof showToast === 'function') {
       showToast(`Focus session complete${taskSuffix}! Take a short break.`, {
         type: 'success',
@@ -1617,3 +1622,912 @@ if (timerBtn && timerPanel) {
   renderTimerSessions();
   updateTimerUI();
 }
+
+// 11. Dedicated Stats Page Routing & 7-Day Focus Analytics
+const STATS_STORAGE_KEY = 'studyflow_stats_v1';
+const DEFAULT_DAILY_GOAL = 4;
+const MAX_RECENT_SESSIONS = 30;
+
+const tabDashboardBtn = document.getElementById('tab-dashboard');
+const tabStatsBtn = document.getElementById('tab-stats');
+const viewDashboardEl = document.getElementById('view-dashboard');
+const viewStatsEl = document.getElementById('view-stats');
+const statsBackBtn = document.getElementById('stats-back-btn');
+
+const statsTodayValEl = document.getElementById('stats-today-value');
+const statsTodayMetaEl = document.getElementById('stats-today-meta');
+const statsGoalValEl = document.getElementById('stats-goal-value');
+const statsGoalFillEl = document.getElementById('stats-goal-fill');
+const statsGoalMetaEl = document.getElementById('stats-goal-meta');
+const goalDecBtn = document.getElementById('goal-dec-btn');
+const goalIncBtn = document.getElementById('goal-inc-btn');
+const statsStreakValEl = document.getElementById('stats-streak-value');
+const statsStreakMetaEl = document.getElementById('stats-streak-meta');
+const statsWeekValEl = document.getElementById('stats-week-value');
+const statsWeekMetaEl = document.getElementById('stats-week-meta');
+const statsBarChartEl = document.getElementById('stats-bar-chart');
+const statsChartHintEl = document.getElementById('stats-chart-hint');
+const statsSubjectBreakdownEl = document.getElementById('stats-subject-breakdown');
+const statsSubjectHintEl = document.getElementById('stats-subject-hint');
+const statsSessionListEl = document.getElementById('stats-session-list');
+const statsSessionsHintEl = document.getElementById('stats-sessions-hint');
+
+function getStatsDateKey(offsetDays = 0) {
+  const d = new Date();
+  d.setHours(12, 0, 0, 0);
+  d.setDate(d.getDate() + offsetDays);
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+function getStatsDayLabel(offsetDays) {
+  if (offsetDays === 0) return 'Today';
+  const d = new Date();
+  d.setHours(12, 0, 0, 0);
+  d.setDate(d.getDate() + offsetDays);
+  return d.toLocaleDateString('en-US', { weekday: 'short' });
+}
+
+function formatChartMinutes(mins) {
+  const total = Math.max(0, Math.round(mins));
+  if (total === 0) return '0m';
+  if (total < 60) return `${total}m`;
+  const hrs = Math.floor(total / 60);
+  const rem = total % 60;
+  return rem > 0 ? `${hrs}h${rem}m` : `${hrs}h`;
+}
+
+function formatStatsMinutes(mins) {
+  const total = Math.max(0, Math.round(mins));
+  if (typeof formatTimerDuration === 'function') {
+    return formatTimerDuration(total);
+  }
+  if (total < 60) return `${total} min`;
+  const hrs = Math.floor(total / 60);
+  const rem = total % 60;
+  return rem > 0 ? `${hrs}h ${String(rem).padStart(2, '0')}m` : `${hrs}h`;
+}
+
+function loadStatsStore() {
+  const fallback = { dailyGoal: DEFAULT_DAILY_GOAL, days: {}, recent: [] };
+  try {
+    const raw = localStorage.getItem(STATS_STORAGE_KEY);
+    if (!raw) return fallback;
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return fallback;
+    const dailyGoal = Number.isFinite(parsed.dailyGoal)
+      ? Math.min(16, Math.max(1, Math.round(parsed.dailyGoal)))
+      : DEFAULT_DAILY_GOAL;
+    const days = parsed.days && typeof parsed.days === 'object' ? parsed.days : {};
+    const recent = Array.isArray(parsed.recent) ? parsed.recent : [];
+    return { dailyGoal, days, recent };
+  } catch (err) {
+    return fallback;
+  }
+}
+
+function saveStatsStore(store) {
+  try {
+    localStorage.setItem(STATS_STORAGE_KEY, JSON.stringify(store));
+  } catch (err) {
+    // Ignore storage write errors
+  }
+}
+
+function getDayStats(store, dateKey) {
+  const entry = store.days && store.days[dateKey];
+  const sessions = entry && Number.isFinite(entry.sessions) && entry.sessions > 0
+    ? Math.floor(entry.sessions)
+    : 0;
+  const minutes = entry && Number.isFinite(entry.minutes) && entry.minutes > 0
+    ? Math.round(entry.minutes)
+    : 0;
+  return { sessions, minutes };
+}
+
+function syncLegacyTodayCount(store) {
+  const todayKey = getStatsDateKey(0);
+  const existing = getDayStats(store, todayKey);
+  if (typeof loadTodaySessions !== 'function') return existing;
+  const legacyCount = loadTodaySessions();
+  if (legacyCount > existing.sessions) {
+    return { sessions: legacyCount, minutes: existing.minutes };
+  }
+  return existing;
+}
+
+function recordCompletedFocusSession(minutes, label, mode) {
+  const store = loadStatsStore();
+  const todayKey = getStatsDateKey(0);
+  const current = getDayStats(store, todayKey);
+  const safeMins = Math.max(1, Math.round(Number(minutes) || 25));
+
+  store.days[todayKey] = {
+    sessions: current.sessions + 1,
+    minutes: current.minutes + safeMins
+  };
+
+  store.recent.unshift({
+    id: Date.now(),
+    date: todayKey,
+    timestamp: Date.now(),
+    minutes: safeMins,
+    label: typeof label === 'string' && label.trim() ? label.trim() : 'General study session',
+    mode: mode === 'custom' ? 'Custom Focus' : 'Focus'
+  });
+
+  if (store.recent.length > MAX_RECENT_SESSIONS) {
+    store.recent = store.recent.slice(0, MAX_RECENT_SESSIONS);
+  }
+
+  saveStatsStore(store);
+  renderStatsPage();
+}
+
+function calculateStreak(store) {
+  const today = syncLegacyTodayCount(store);
+  let streak = 0;
+  const startOffset = today.sessions > 0 ? 0 : -1;
+
+  for (let i = startOffset; i >= -365; i--) {
+    const key = getStatsDateKey(i);
+    const day = i === 0 ? today : getDayStats(store, key);
+    if (day.sessions > 0) {
+      streak++;
+    } else {
+      break;
+    }
+  }
+  return { streak, studiedToday: today.sessions > 0 };
+}
+
+function renderStatsBarChart(store, daysData) {
+  if (!statsBarChartEl) return;
+  statsBarChartEl.innerHTML = '';
+
+  const maxMinutes = Math.max(60, ...daysData.map((d) => d.minutes));
+  const goalSessions = store.dailyGoal;
+
+  daysData.forEach((day) => {
+    const col = document.createElement('div');
+    col.className = 'org-bar-col';
+    if (day.isToday) col.classList.add('is-today');
+    if (day.sessions >= goalSessions && goalSessions > 0) col.classList.add('is-goal-met');
+    col.title = `${day.label} (${day.key}): ${formatStatsMinutes(day.minutes)}, ${day.sessions} ${day.sessions === 1 ? 'session' : 'sessions'}`;
+
+    const val = document.createElement('span');
+    val.className = 'org-bar-value';
+    val.textContent = formatChartMinutes(day.minutes);
+
+    const track = document.createElement('div');
+    track.className = 'org-bar-track';
+
+    const fill = document.createElement('div');
+    fill.className = 'org-bar-fill';
+    const pct = day.minutes > 0 ? Math.max(6, Math.round((day.minutes / maxMinutes) * 100)) : 0;
+    fill.style.height = `${pct}%`;
+
+    track.appendChild(fill);
+
+    const label = document.createElement('span');
+    label.className = 'org-bar-label';
+    label.textContent = day.label;
+
+    col.appendChild(val);
+    col.appendChild(track);
+    col.appendChild(label);
+    statsBarChartEl.appendChild(col);
+  });
+
+  if (statsChartHintEl) {
+    statsChartHintEl.textContent = `Goal: ${goalSessions} ${goalSessions === 1 ? 'session' : 'sessions'}/day`;
+  }
+}
+
+function renderSubjectBreakdown() {
+  if (!statsSubjectBreakdownEl) return;
+  statsSubjectBreakdownEl.innerHTML = '';
+
+  const subjList = typeof subjects !== 'undefined' && Array.isArray(subjects) ? subjects : [];
+  const taskList = typeof tasks !== 'undefined' && Array.isArray(tasks) ? tasks : [];
+
+  if (statsSubjectHintEl) {
+    statsSubjectHintEl.textContent = `${subjList.length} ${subjList.length === 1 ? 'subject' : 'subjects'}`;
+  }
+
+  if (subjList.length === 0) {
+    const empty = document.createElement('div');
+    empty.className = 'org-stats-empty';
+    empty.textContent = 'Add subjects on the Dashboard to see progress breakdown here.';
+    statsSubjectBreakdownEl.appendChild(empty);
+    return;
+  }
+
+  subjList.forEach((subj) => {
+    const subjName = String(subj.name || '').trim();
+    const normName = subjName.toLowerCase();
+    const matched = taskList.filter(
+      (t) => t && String(t.subject || '').trim().toLowerCase() === normName
+    );
+    const doneCount = matched.filter((t) => Boolean(t.done || t.completed)).length;
+    const totalCount = matched.length;
+    const pct = totalCount > 0 ? Math.round((doneCount / totalCount) * 100) : 0;
+
+    const row = document.createElement('div');
+    row.className = 'org-subj-row';
+
+    const top = document.createElement('div');
+    top.className = 'org-subj-row-top';
+
+    const nameEl = document.createElement('span');
+    nameEl.className = 'org-subj-row-name';
+    nameEl.textContent = subjName;
+
+    const pctEl = document.createElement('span');
+    pctEl.className = 'org-subj-row-pct';
+    pctEl.textContent = `${pct}%`;
+
+    top.appendChild(nameEl);
+    top.appendChild(pctEl);
+
+    const track = document.createElement('div');
+    track.className = 'org-kpi-track';
+    const fill = document.createElement('div');
+    fill.className = 'org-kpi-fill';
+    fill.style.width = `${pct}%`;
+    track.appendChild(fill);
+
+    const meta = document.createElement('div');
+    meta.className = 'org-subj-row-meta';
+    meta.textContent = totalCount === 0
+      ? 'No tasks added yet'
+      : `${doneCount} of ${totalCount} ${totalCount === 1 ? 'task' : 'tasks'} completed`;
+
+    row.appendChild(top);
+    row.appendChild(track);
+    row.appendChild(meta);
+    statsSubjectBreakdownEl.appendChild(row);
+  });
+}
+
+function renderRecentSessions(store) {
+  if (!statsSessionListEl) return;
+  statsSessionListEl.innerHTML = '';
+
+  const recent = Array.isArray(store.recent) ? store.recent.slice(0, 8) : [];
+  if (statsSessionsHintEl) {
+    statsSessionsHintEl.textContent = recent.length > 0 ? `Latest ${recent.length}` : 'No history yet';
+  }
+
+  if (recent.length === 0) {
+    const empty = document.createElement('div');
+    empty.className = 'org-stats-empty';
+    empty.textContent = 'No focus sessions recorded yet. Start the Focus Timer from the header to track your study history.';
+    statsSessionListEl.appendChild(empty);
+    return;
+  }
+
+  const todayKey = getStatsDateKey(0);
+  const yesterdayKey = getStatsDateKey(-1);
+
+  recent.forEach((item) => {
+    const row = document.createElement('div');
+    row.className = 'org-session-item';
+
+    const main = document.createElement('div');
+    main.className = 'org-session-main';
+
+    const title = document.createElement('span');
+    title.className = 'org-session-title';
+    title.textContent = item.label || 'General study session';
+
+    const time = document.createElement('span');
+    time.className = 'org-session-time';
+    const dt = new Date(item.timestamp || Date.now());
+    const dayPrefix = item.date === todayKey
+      ? 'Today'
+      : item.date === yesterdayKey
+        ? 'Yesterday'
+        : dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+    const clockText = dt.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+    time.textContent = `${item.mode || 'Focus'} - ${dayPrefix}, ${clockText}`;
+
+    main.appendChild(title);
+    main.appendChild(time);
+
+    const badge = document.createElement('span');
+    badge.className = 'org-session-badge';
+    badge.textContent = formatStatsMinutes(item.minutes || 0);
+
+    row.appendChild(main);
+    row.appendChild(badge);
+    statsSessionListEl.appendChild(row);
+  });
+}
+
+function renderStatsPage() {
+  if (!viewStatsEl) return;
+  const store = loadStatsStore();
+  const today = syncLegacyTodayCount(store);
+
+  if (statsTodayValEl) {
+    statsTodayValEl.textContent = formatStatsMinutes(today.minutes);
+  }
+  if (statsTodayMetaEl) {
+    statsTodayMetaEl.textContent = `${today.sessions} ${today.sessions === 1 ? 'session' : 'sessions'} completed`;
+  }
+
+  const goal = store.dailyGoal;
+  const goalPct = Math.min(100, Math.round((today.sessions / goal) * 100));
+  if (statsGoalValEl) {
+    statsGoalValEl.textContent = `${today.sessions} / ${goal}`;
+  }
+  if (statsGoalFillEl) {
+    statsGoalFillEl.style.width = `${goalPct}%`;
+  }
+  if (statsGoalMetaEl) {
+    const rem = Math.max(0, goal - today.sessions);
+    statsGoalMetaEl.textContent = rem === 0
+      ? 'Daily goal reached!'
+      : `${rem} ${rem === 1 ? 'session' : 'sessions'} remaining`;
+  }
+
+  const streakInfo = calculateStreak(store);
+  if (statsStreakValEl) {
+    statsStreakValEl.textContent = `${streakInfo.streak} ${streakInfo.streak === 1 ? 'day' : 'days'}`;
+  }
+  if (statsStreakMetaEl) {
+    if (streakInfo.studiedToday) {
+      statsStreakMetaEl.textContent = 'Active today - keep it up!';
+    } else if (streakInfo.streak > 0) {
+      statsStreakMetaEl.textContent = 'Study today to keep it going';
+    } else {
+      statsStreakMetaEl.textContent = 'Complete a focus session today';
+    }
+  }
+
+  const last7Days = [];
+  let weekMinutes = 0;
+  let weekSessions = 0;
+  for (let i = -6; i <= 0; i++) {
+    const key = getStatsDateKey(i);
+    const entry = i === 0 ? today : getDayStats(store, key);
+    weekMinutes += entry.minutes;
+    weekSessions += entry.sessions;
+    last7Days.push({
+      key,
+      label: getStatsDayLabel(i),
+      minutes: entry.minutes,
+      sessions: entry.sessions,
+      isToday: i === 0
+    });
+  }
+
+  if (statsWeekValEl) {
+    statsWeekValEl.textContent = formatStatsMinutes(weekMinutes);
+  }
+  if (statsWeekMetaEl) {
+    statsWeekMetaEl.textContent = `${weekSessions} ${weekSessions === 1 ? 'session' : 'sessions'} total`;
+  }
+
+  renderStatsBarChart(store, last7Days);
+  renderSubjectBreakdown();
+  renderRecentSessions(store);
+}
+
+function adjustDailyGoal(delta) {
+  const store = loadStatsStore();
+  const next = Math.min(16, Math.max(1, store.dailyGoal + delta));
+  if (next === store.dailyGoal) return;
+  store.dailyGoal = next;
+  saveStatsStore(store);
+  renderStatsPage();
+  if (typeof showToast === 'function') {
+    showToast(`Daily goal set to ${next} ${next === 1 ? 'session' : 'sessions'}.`, {
+      type: 'info',
+      duration: 2000
+    });
+  }
+}
+
+function switchView(viewName, updateHash = true) {
+  const target = viewName === 'stats' ? 'stats' : (viewName === 'plan' ? 'plan' : 'dashboard');
+  const dashEl = document.getElementById('view-dashboard');
+  const statsEl = document.getElementById('view-stats');
+  const planEl = document.getElementById('view-plan');
+  const dashTab = document.getElementById('tab-dashboard');
+  const statsTab = document.getElementById('tab-stats');
+  const planTab = document.getElementById('tab-plan');
+  if (!dashEl || !statsEl) return;
+
+  dashEl.hidden = target !== 'dashboard';
+  statsEl.hidden = target !== 'stats';
+  if (planEl) planEl.hidden = target !== 'plan';
+
+  const tabPairs = [
+    [dashTab, target === 'dashboard'],
+    [statsTab, target === 'stats'],
+    [planTab, target === 'plan']
+  ];
+  tabPairs.forEach(([btn, active]) => {
+    if (!btn) return;
+    btn.classList.toggle('active', active);
+    if (active) btn.setAttribute('aria-current', 'page');
+    else btn.removeAttribute('aria-current');
+  });
+
+  if (typeof closeSettingsMenu === 'function') closeSettingsMenu(false);
+  if (typeof closeTimerPanel === 'function') closeTimerPanel(false);
+
+  if (target === 'stats' && typeof renderStatsPage === 'function') {
+    renderStatsPage();
+  }
+  if (target === 'plan' && window.__studyflowPlanReady && typeof renderPlanPage === 'function') {
+    renderPlanPage();
+  }
+
+  if (updateHash) {
+    const desiredHash = target === 'stats' ? '#stats' : (target === 'plan' ? '#plan' : '#dashboard');
+    if (window.location.hash !== desiredHash) {
+      window.location.hash = desiredHash;
+    }
+  }
+  window.scrollTo({ top: 0, behavior: 'auto' });
+}
+
+if (tabDashboardBtn) {
+  tabDashboardBtn.addEventListener('click', () => switchView('dashboard'));
+}
+if (tabStatsBtn) {
+  tabStatsBtn.addEventListener('click', () => switchView('stats'));
+}
+if (statsBackBtn) {
+  statsBackBtn.addEventListener('click', () => switchView('dashboard'));
+}
+if (goalDecBtn) {
+  goalDecBtn.addEventListener('click', () => adjustDailyGoal(-1));
+}
+if (goalIncBtn) {
+  goalIncBtn.addEventListener('click', () => adjustDailyGoal(1));
+}
+
+window.addEventListener('hashchange', () => {
+  switchView((window.location.hash === '#stats' ? 'stats' : (window.location.hash === '#plan' ? 'plan' : 'dashboard')), false);
+});
+
+switchView((window.location.hash === '#stats' ? 'stats' : (window.location.hash === '#plan' ? 'plan' : 'dashboard')), false);
+
+// 12. Dashboard-Synced 7-Day Study Plan Page (#plan)
+const PLAN_META_KEY = 'studyflow_plan_meta_v1';
+
+const tabPlanBtn = document.getElementById('tab-plan');
+const planBackBtn = document.getElementById('plan-back-btn');
+const planResetBtn = document.getElementById('plan-reset-btn');
+const planSubtitleEl = document.getElementById('plan-subtitle');
+const planPrevWeekBtn = document.getElementById('plan-prev-week-btn');
+const planNextWeekBtn = document.getElementById('plan-next-week-btn');
+const planWeekStartInput = document.getElementById('plan-week-start-input');
+const planWeekRangeEl = document.getElementById('plan-week-range');
+const planKpiTasksEl = document.getElementById('plan-kpi-tasks');
+const planKpiTasksFillEl = document.getElementById('plan-kpi-tasks-fill');
+const planKpiTasksMetaEl = document.getElementById('plan-kpi-tasks-meta');
+const planKpiPendingEl = document.getElementById('plan-kpi-pending');
+const planKpiPendingMetaEl = document.getElementById('plan-kpi-pending-meta');
+const planKpiDaysEl = document.getElementById('plan-kpi-days');
+const planKpiDaysMetaEl = document.getElementById('plan-kpi-days-meta');
+const planDaysGridEl = document.getElementById('plan-days-grid');
+
+let planResetTimerId = null;
+
+function isValidPlanIso(str) {
+  if (typeof str !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(str)) return false;
+  const p = str.split('-').map(Number);
+  const dt = new Date(p[0], p[1] - 1, p[2], 12, 0, 0);
+  return dt.getFullYear() === p[0] && dt.getMonth() === p[1] - 1 && dt.getDate() === p[2];
+}
+
+function parsePlanIso(str) {
+  const safe = isValidPlanIso(str) ? str : getPlanTodayKey();
+  const p = safe.split('-').map(Number);
+  return new Date(p[0], p[1] - 1, p[2], 12, 0, 0);
+}
+
+function formatPlanIso(dt) {
+  return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+}
+
+function getPlanTodayKey() {
+  return typeof getStatsDateKey === 'function' ? getStatsDateKey(0) : formatPlanIso(new Date());
+}
+
+function getCurrentPlanWeekStart() {
+  const today = parsePlanIso(getPlanTodayKey());
+  today.setDate(today.getDate() - today.getDay());
+  return formatPlanIso(today);
+}
+
+function shiftPlanIso(str, deltaDays) {
+  const dt = parsePlanIso(str);
+  dt.setDate(dt.getDate() + deltaDays);
+  return formatPlanIso(dt);
+}
+
+function formatWeekRangeLabel(weekStartIso) {
+  const s = parsePlanIso(weekStartIso);
+  const e = parsePlanIso(shiftPlanIso(weekStartIso, 6));
+  const st = s.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+  const et = e.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+  return s.getFullYear() !== e.getFullYear() ? `${st}, ${s.getFullYear()} - ${et}` : `${st} - ${et}`;
+}
+
+function buildPlanWeekDates(weekStartIso) {
+  const base = isValidPlanIso(weekStartIso) ? weekStartIso : getCurrentPlanWeekStart();
+  return Array.from({ length: 7 }, (_, i) => {
+    const isoDate = shiftPlanIso(base, i);
+    const dateLabel = parsePlanIso(isoDate).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+    return { id: `day${i + 1}`, dayLabel: `Day ${i + 1}`, isoDate, dateLabel };
+  });
+}
+
+function loadPlanMeta() {
+  const fallback = { weekStart: getCurrentPlanWeekStart() };
+  try {
+    const parsed = JSON.parse(localStorage.getItem(PLAN_META_KEY) || 'null');
+    if (!parsed || typeof parsed !== 'object') return fallback;
+    return {
+      weekStart: isValidPlanIso(parsed.weekStart) ? parsed.weekStart : fallback.weekStart
+    };
+  } catch (err) {
+    return fallback;
+  }
+}
+
+function savePlanMeta(meta) {
+  try {
+    localStorage.setItem(PLAN_META_KEY, JSON.stringify({ weekStart: meta.weekStart }));
+  } catch (err) {}
+}
+
+function syncDashboardViewsAfterPlanChange() {
+  if (typeof saveData === 'function') saveData();
+  if (typeof renderAll === 'function') renderAll();
+  if (typeof syncTimerTaskOptions === 'function') syncTimerTaskOptions();
+}
+
+function getTasksForIsoDate(isoDate) {
+  if (typeof tasks === 'undefined' || !Array.isArray(tasks)) return [];
+  return tasks.filter((t) => t && t.dueDate === isoDate);
+}
+
+function countUndatedPendingTasks() {
+  if (typeof tasks === 'undefined' || !Array.isArray(tasks)) return 0;
+  return tasks.filter((t) => t && !t.done && !t.dueDate).length;
+}
+
+function updatePlanKpis(daySummaries) {
+  let totalTasks = 0;
+  let doneTasks = 0;
+  let completeDays = 0;
+
+  daySummaries.forEach((d) => {
+    totalTasks += d.totalCount;
+    doneTasks += d.doneCount;
+    if (d.totalCount > 0 && d.doneCount === d.totalCount) completeDays++;
+  });
+
+  const pendingTasks = Math.max(0, totalTasks - doneTasks);
+  const pct = totalTasks > 0 ? Math.round((doneTasks / totalTasks) * 100) : 0;
+  const undatedPending = countUndatedPendingTasks();
+
+  if (planKpiTasksEl) planKpiTasksEl.textContent = `${doneTasks} / ${totalTasks}`;
+  if (planKpiTasksFillEl) planKpiTasksFillEl.style.width = `${pct}%`;
+  if (planKpiTasksMetaEl) {
+    planKpiTasksMetaEl.textContent = totalTasks > 0
+      ? `${pct}% complete across 7 days`
+      : 'Add tasks with a due date';
+  }
+
+  if (planKpiPendingEl) planKpiPendingEl.textContent = String(pendingTasks);
+  if (planKpiPendingMetaEl) {
+    planKpiPendingMetaEl.textContent = undatedPending > 0
+      ? `${undatedPending} pending ${undatedPending === 1 ? 'task has' : 'tasks have'} no due date`
+      : 'Synced from dashboard across 7 days';
+  }
+
+  if (planKpiDaysEl) planKpiDaysEl.textContent = `${completeDays} / 7`;
+  if (planKpiDaysMetaEl) {
+    planKpiDaysMetaEl.textContent = completeDays === 7
+      ? 'Full week completed!'
+      : 'All tasks ticked for day';
+  }
+}
+
+function renderPlanPage(focusAddIso = '') {
+  if (!planDaysGridEl) return;
+
+  const meta = loadPlanMeta();
+  const weekDates = buildPlanWeekDates(meta.weekStart);
+  const todayKey = getPlanTodayKey();
+  const rangeLabel = formatWeekRangeLabel(meta.weekStart);
+
+  if (planSubtitleEl) {
+    planSubtitleEl.textContent = `${rangeLabel}. Tasks automatically linked from your Dashboard by date.`;
+  }
+  if (planWeekStartInput) planWeekStartInput.value = meta.weekStart;
+  if (planWeekRangeEl) planWeekRangeEl.textContent = rangeLabel;
+
+  const daySummaries = weekDates.map((d) => {
+    const dayTasks = getTasksForIsoDate(d.isoDate);
+    const doneCount = dayTasks.filter((t) => Boolean(t.done)).length;
+    return {
+      ...d,
+      tasks: dayTasks,
+      totalCount: dayTasks.length,
+      doneCount
+    };
+  });
+
+  updatePlanKpis(daySummaries);
+  planDaysGridEl.innerHTML = '';
+
+  daySummaries.forEach((day, idx) => {
+    const cardPct = day.totalCount > 0 ? Math.round((day.doneCount / day.totalCount) * 100) : 0;
+    const isToday = day.isoDate === todayKey;
+    const isComplete = day.totalCount > 0 && day.doneCount === day.totalCount;
+
+    const card = document.createElement('article');
+    card.className = 'org-plan-card';
+    if (isToday) card.classList.add('is-today');
+    if (isComplete) card.classList.add('is-complete');
+    if (idx === daySummaries.length - 1) card.classList.add('is-full');
+
+    const head = document.createElement('div');
+    head.className = 'org-plan-card-head';
+
+    const metaWrap = document.createElement('div');
+    metaWrap.className = 'org-plan-day-meta';
+
+    const dayBadge = document.createElement('span');
+    dayBadge.className = 'org-plan-day-badge';
+    dayBadge.textContent = day.dayLabel;
+
+    const dateEl = document.createElement('span');
+    dateEl.className = 'org-plan-date';
+    dateEl.textContent = day.dateLabel;
+    metaWrap.append(dayBadge, dateEl);
+
+    if (isToday) {
+      const tb = document.createElement('span');
+      tb.className = 'org-plan-today-badge';
+      tb.textContent = 'Today';
+      metaWrap.appendChild(tb);
+    }
+    if (isComplete) {
+      const db = document.createElement('span');
+      db.className = 'org-plan-done-badge';
+      db.textContent = 'Done';
+      metaWrap.appendChild(db);
+    }
+
+    const headCount = document.createElement('span');
+    headCount.className = 'org-plan-card-count';
+    headCount.textContent = `${day.doneCount}/${day.totalCount}`;
+    headCount.title = `${day.doneCount} of ${day.totalCount} tasks done`;
+    headCount.setAttribute('aria-label', `${day.doneCount} of ${day.totalCount} tasks done`);
+
+    head.append(metaWrap, headCount);
+
+    const tasksWrap = document.createElement('div');
+    tasksWrap.className = 'org-plan-tasks';
+
+    if (day.tasks.length === 0) {
+      const empty = document.createElement('div');
+      empty.className = 'org-plan-empty-tasks';
+      empty.textContent = 'No tasks due on this date.';
+      tasksWrap.appendChild(empty);
+    } else {
+      day.tasks.forEach((task) => {
+        const safeId = String(task.id).replace(/[^a-zA-Z0-9_-]/g, '_');
+        const checkId = `plan-task-${day.isoDate}-${safeId}`;
+        const subj = typeof task.subject === 'string' ? task.subject.trim() : '';
+        const hasSubjTag = subj && task.title.toLowerCase().includes(`(${subj.toLowerCase()})`);
+        const showSubj = subj && !hasSubjTag;
+
+        const item = document.createElement('div');
+        item.className = 'org-plan-task-item' + (task.done ? ' is-done' : '');
+
+        const cb = document.createElement('input');
+        cb.type = 'checkbox';
+        cb.id = checkId;
+        cb.className = 'org-plan-task-check';
+        cb.checked = Boolean(task.done);
+        cb.addEventListener('change', () => {
+          const target = tasks.find((t) => String(t.id) === String(task.id));
+          if (!target) return;
+          target.done = cb.checked;
+          target.updatedAt = new Date().toISOString();
+          syncDashboardViewsAfterPlanChange();
+          renderPlanPage();
+        });
+
+        const lbl = document.createElement('label');
+        lbl.htmlFor = checkId;
+        lbl.className = 'org-plan-task-text';
+        lbl.appendChild(document.createTextNode(task.title));
+        if (showSubj) {
+          const subjSpan = document.createElement('span');
+          subjSpan.className = 'org-plan-task-subject';
+          subjSpan.textContent = ` (${subj})`;
+          lbl.appendChild(subjSpan);
+        }
+
+        const del = document.createElement('button');
+        del.type = 'button';
+        del.className = 'org-plan-task-del';
+        del.setAttribute('aria-label', `Remove task: ${showSubj ? `${task.title} (${subj})` : task.title}`);
+        del.textContent = '\u00D7';
+        del.addEventListener('click', () => {
+          const removeIdx = tasks.findIndex((t) => String(t.id) === String(task.id));
+          if (removeIdx < 0) return;
+          tasks.splice(removeIdx, 1);
+          syncDashboardViewsAfterPlanChange();
+          renderPlanPage();
+          if (typeof showToast === 'function') {
+            showToast('Task removed from Dashboard & Plan.', { type: 'info', duration: 2200 });
+          }
+        });
+
+        item.append(cb, lbl, del);
+        tasksWrap.appendChild(item);
+      });
+    }
+
+    const addRow = document.createElement('div');
+    addRow.className = 'org-plan-add-row';
+
+    const addInput = document.createElement('input');
+    addInput.type = 'text';
+    addInput.className = 'atom-input org-plan-add-input';
+    addInput.setAttribute('data-add-input', day.isoDate);
+    addInput.setAttribute('aria-label', `Add task for ${day.dateLabel}`);
+    addInput.placeholder = 'Add task or topic...';
+
+    const addBtn = document.createElement('button');
+    addBtn.type = 'button';
+    addBtn.className = 'atom-btn atom-btn-outline org-plan-add-btn';
+    addBtn.textContent = '+ Add';
+
+    const commitNewTask = () => {
+      const title = addInput.value.trim();
+      if (!title) { addInput.focus(); return; }
+      const rawTask = {
+        id: Date.now() + Math.floor(Math.random() * 1000),
+        title,
+        subject: '',
+        priority: 'Medium',
+        done: false,
+        dueDate: day.isoDate
+      };
+      const newTask = typeof normalizeTask === 'function'
+        ? normalizeTask(rawTask)
+        : { ...rawTask, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
+      tasks.unshift(newTask);
+      syncDashboardViewsAfterPlanChange();
+      renderPlanPage(day.isoDate);
+    };
+
+    addBtn.addEventListener('click', commitNewTask);
+    addInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); commitNewTask(); }
+    });
+    addRow.append(addInput, addBtn);
+
+    const foot = document.createElement('div');
+    foot.className = 'org-plan-card-foot';
+
+    const footProgress = document.createElement('span');
+    footProgress.className = 'org-plan-foot-progress';
+    footProgress.textContent = `${day.doneCount} / ${day.totalCount} completed`;
+
+    const track = document.createElement('div');
+    track.className = 'org-plan-card-track';
+    track.setAttribute('aria-hidden', 'true');
+
+    const fill = document.createElement('div');
+    fill.className = 'org-plan-card-fill';
+    fill.style.width = `${cardPct}%`;
+    track.appendChild(fill);
+
+    foot.append(footProgress, track);
+
+    card.append(head, tasksWrap, addRow, foot);
+    planDaysGridEl.appendChild(card);
+  });
+
+  if (focusAddIso) {
+    const nextInput = planDaysGridEl.querySelector(`[data-add-input="${focusAddIso}"]`);
+    if (nextInput) nextInput.focus();
+  }
+}
+
+function clearPlanResetConfirm() {
+  if (planResetTimerId !== null) {
+    clearTimeout(planResetTimerId);
+    planResetTimerId = null;
+  }
+  if (planResetBtn) {
+    planResetBtn.classList.remove('is-confirming');
+    planResetBtn.textContent = 'Reset Defaults';
+  }
+}
+
+if (planPrevWeekBtn) {
+  planPrevWeekBtn.addEventListener('click', () => {
+    const meta = loadPlanMeta();
+    meta.weekStart = shiftPlanIso(meta.weekStart, -7);
+    savePlanMeta(meta);
+    renderPlanPage();
+  });
+}
+
+if (planNextWeekBtn) {
+  planNextWeekBtn.addEventListener('click', () => {
+    const meta = loadPlanMeta();
+    meta.weekStart = shiftPlanIso(meta.weekStart, 7);
+    savePlanMeta(meta);
+    renderPlanPage();
+  });
+}
+
+if (planWeekStartInput) {
+  planWeekStartInput.addEventListener('change', () => {
+    if (!isValidPlanIso(planWeekStartInput.value)) return;
+    const meta = loadPlanMeta();
+    meta.weekStart = planWeekStartInput.value;
+    savePlanMeta(meta);
+    renderPlanPage();
+  });
+}
+
+if (tabPlanBtn) {
+  tabPlanBtn.addEventListener('click', () => {
+    switchView('plan');
+    renderPlanPage();
+  });
+}
+
+if (planBackBtn) {
+  planBackBtn.addEventListener('click', () => switchView('dashboard'));
+}
+
+if (planResetBtn) {
+  planResetBtn.addEventListener('click', () => {
+    if (!planResetBtn.classList.contains('is-confirming')) {
+      planResetBtn.classList.add('is-confirming');
+      planResetBtn.textContent = 'Confirm Reset?';
+      planResetTimerId = setTimeout(clearPlanResetConfirm, 4000);
+      return;
+    }
+    clearPlanResetConfirm();
+    savePlanMeta({ weekStart: getCurrentPlanWeekStart() });
+    renderPlanPage();
+    if (typeof showToast === 'function') {
+      showToast('Plan reset to current week (Dashboard tasks kept safe).', { type: 'info', duration: 2600 });
+    }
+  });
+}
+
+window.addEventListener('hashchange', () => {
+  if (window.location.hash === '#plan') renderPlanPage();
+});
+
+window.addEventListener('storage', (e) => {
+  if (e.key === TASKS_KEY || e.key === PLAN_META_KEY) {
+    if (window.location.hash === '#plan') renderPlanPage();
+  }
+});
+
+window.__studyflowPlanReady = true;
+if (window.location.hash === '#plan') renderPlanPage();
