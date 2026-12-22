@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StudyFlow · PS-11 Deadline Triage</title>
+    <script>
+    (function () {
+      try {
+        const saved = localStorage.getItem('studyflow_theme_v1');
+        const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        document.documentElement.dataset.theme = saved || (prefersDark ? 'dark' : 'light');
+      } catch (err) {
+        document.documentElement.dataset.theme = 'light';
+      }
+    })();
+  </script>
+  <link rel="stylesheet" href="styles/organisms/triage.css" />
+</head>
+<body>
+  <main class="page">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <a class="btn btn--ghost btn--sm" href="./index.html">← StudyFlow</a>
+        <div>
+          <h1 class="brand__title">Smart Deadline Triage <span class="badge badge--credit">PS-11</span></h1>
+          <p class="brand__sub">Clock-aware overlap detection, ROI triage &amp; optimal daily execution order</p>
+        </div>
+      </div>
+
+      <div class="topbar__controls">
+        <label class="cap-control" for="dailyHoursInput">
+          Daily Capacity
+          <input id="dailyHoursInput" type="number" min="1" max="16" step="0.5" value="4" />
+          hrs/day
+        </label>
+                <button type="button" id="theme-toggle" class="theme-toggle" aria-label="Switch theme" aria-pressed="false" title="Switch theme">
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79z" />
+          </svg>
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="5" />
+            <line x1="12" y1="1" x2="12" y2="3" />
+            <line x1="12" y1="21" x2="12" y2="23" />
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64" />
+            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78" />
+            <line x1="1" y1="12" x2="3" y2="12" />
+            <line x1="21" y1="12" x2="23" y2="12" />
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36" />
+            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22" />
+          </svg>
+        </button>
+        <button id="loadSampleBtn" class="btn btn--secondary btn--sm" type="button">Load Sample Data</button>
+        <button id="resetAllBtn" class="btn btn--danger btn--sm" type="button">Clear All</button>
+      </div>
+    </header>
+
+    <!-- Live Overlap & Triage Banner -->
+    <section id="overlapBanner" class="banner banner--idle" aria-live="polite"></section>
+
+    <!-- KPI Strip -->
+    <section class="kpi-grid" aria-label="Summary Metrics">
+      <div class="kpi">
+        <div class="kpi__label">Pending Tasks</div>
+        <div id="kpiTotal" class="kpi__value">0</div>
+        <div class="kpi__sub">active assignments</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi__label">Pending Effort</div>
+        <div id="kpiHours" class="kpi__value">0h</div>
+        <div class="kpi__sub">total remaining work</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi__label">Impossible Overlaps</div>
+        <div id="kpiOverlaps" class="kpi__value">0</div>
+        <div id="kpiOverlapsSub" class="kpi__sub">capacity conflicts</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi__label">Due in 24h</div>
+        <div id="kpiDueSoon" class="kpi__value">0</div>
+        <div class="kpi__sub">upcoming urgent window</div>
+      </div>
+    </section>
+
+    <!-- Main Two-Column Workspace -->
+    <div class="grid">
+      <!-- Left: Add Form + Priority Queue -->
+      <div class="stack">
+        <section class="card">
+          <div class="card__head">
+            <h2 class="card__title">Add Assignment</h2>
+            <span class="card__hint">Saved locally in browser (offline-ready)</span>
+          </div>
+
+          <form id="assignmentForm" class="form-grid" novalidate>
+            <div class="field--full">
+              <label class="label" for="titleInput">Assignment Title *</label>
+              <input id="titleInput" class="input" type="text" maxlength="100" placeholder="e.g., DBMS Normalization Lab" required />
+            </div>
+
+            <div>
+              <label class="label" for="subjectInput">Subject</label>
+              <input id="subjectInput" class="input" type="text" maxlength="40" placeholder="e.g., DBMS" />
+            </div>
+
+            <div>
+              <label class="label" for="dueInput">Due Date &amp; Time *</label>
+              <input id="dueInput" class="input" type="datetime-local" required />
+            </div>
+
+            <div>
+              <label class="label" for="effortInput">Estimated Effort (hours) *</label>
+              <input id="effortInput" class="input" type="number" min="0.5" max="100" step="0.5" value="2" required />
+            </div>
+
+            <div>
+              <label class="label" for="creditsInput">Credit Weightage (1–5) *</label>
+              <select id="creditsInput" class="select">
+                <option value="5">5 — Major / Core</option>
+                <option value="4" selected>4 — High Credit</option>
+                <option value="3">3 — Standard</option>
+                <option value="2">2 — Minor / Lab</option>
+                <option value="1">1 — Low Weight</option>
+              </select>
+            </div>
+
+            <div class="form-actions">
+              <span id="formError" class="form-error" role="alert"></span>
+              <button class="btn btn--primary" type="submit">+ Add Assignment</button>
+            </div>
+          </form>
+        </section>
+
+        <section class="card">
+          <div class="card__head">
+            <div>
+              <h2 class="card__title">Priority Queue</h2>
+              <div class="card__hint">Score = 20 × √[(Credits × Effort) ÷ Days Left] · ROI = Credits ÷ Effort</div>
+            </div>
+            <select id="sortModeSelect" class="select" style="width: auto;">
+              <option value="priority">Sort: Urgency Score</option>
+              <option value="deadline">Sort: Earliest Deadline</option>
+              <option value="roi">Sort: Credit ROI</option>
+            </select>
+          </div>
+
+          <div id="queueList" class="queue-list"></div>
+        </section>
+      </div>
+
+      <!-- Right: Creative Feature + Daily Execution Order -->
+      <div class="stack">
+        <section class="card whatif">
+          <div class="card__head">
+            <div>
+              <h2 class="card__title">What-If Simulator</h2>
+              <div class="card__hint">Test extra study hours today &amp; minimal +1 day extensions safely</div>
+            </div>
+            <span id="whatIfStatus" class="badge badge--safe">Idle</span>
+          </div>
+
+          <div class="slider-row">
+            <label for="extraHoursSlider"><strong>Extra Hours Today:</strong></label>
+            <span id="extraHoursValue" class="badge badge--credit">+0h</span>
+          </div>
+          <input id="extraHoursSlider" class="slider" type="range" min="0" max="6" step="0.5" value="0" />
+
+          <div id="triageAdvice" class="whatif__advice">
+            Load sample data or add assignments to get live triage guidance.
+          </div>
+
+          <div class="whatif__actions">
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button id="autoFixBtn" class="btn btn--accent btn--sm" type="button">Auto-Fix Simulation</button>
+              <button id="applyExtBtn" class="btn btn--secondary btn--sm" type="button" hidden>Apply Extensions</button>
+            </div>
+            <button id="resetWhatIfBtn" class="btn btn--ghost btn--sm" type="button">Reset Simulation</button>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card__head">
+            <div>
+              <h2 class="card__title">Optimal Daily Execution Order</h2>
+              <div class="card__hint">Clock-aware EDF (caps each day by hours left before due time) with auto-splitting</div>
+            </div>
+          </div>
+
+          <div id="dailyPlanList" class="plan-list"></div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <div id="toastMsg" class="toast" role="status" aria-live="polite"></div>
+  <script src="triage.js"></script>
+</body>
+</html>
